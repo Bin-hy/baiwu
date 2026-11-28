@@ -22,6 +22,7 @@ export const nav = [
   { label: '方案', href: '/solutions/' },
   { label: '安全与架构', href: '/security/' },
   { label: '快速开始', href: '/start/' },
+  { label: 'EasyTier 2.7', href: '/easytier/' },
   { label: '更新日志', href: '/changelog/' },
 ] as const;
 

@@ -217,6 +217,10 @@
   font-weight: 600;
 }
 
+.step > div {
+  min-width: 0;
+}
+
 .step p {
   margin-top: 5px;
   font-size: 14px;

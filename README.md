@@ -26,6 +26,7 @@
   <a href="https://github.com/Bin-hy/baiwu/releases">Releases</a> ·
   <a href="https://github.com/Bin-hy/yufu">yufu SSO</a> ·
   <a href="deploy/README.md">部署指南</a> ·
+  <a href="https://www.baiwu.gataccay.com/easytier/">EasyTier 2.7 教程</a> ·
   <a href="mac/Packaging/README.md">打包指南</a>
 </p>
 
@@ -290,6 +291,8 @@ set +a
 控制面不保存 network_secret，也不会在 credential 签发失败时降级为共享密码。
 
 ### EasyTier 2.7 central credential API
+
+完整的 central、gateway、proxy 与 BFF 关联教程见官网 [EasyTier 2.7 部署与配置](https://www.baiwu.gataccay.com/easytier/)。
 
 已部署 EasyTier 2.7 `easytier-web` central mode 时，百务不再 SSH 到管理节点：
 

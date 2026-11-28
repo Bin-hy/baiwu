@@ -1,0 +1,509 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+
+const topology = `macOS / Windows 客户端
+        │  OIDC + HTTPS
+        ▼
+   百务 BFF ───────────── session ─────────────▶ easytier-web
+        │                                        API 127.0.0.1:11211
+        │                                        config/gateway :11010
+        │                                              │
+        └────────── 加密隧道 ─────────────────────────┤
+                                                       ▼
+                                             easytier-core proxy
+                                             10.14.0.1/16（无监听）
+                                                       │
+                                                  企业内网服务`;
+
+const webInstall = `# 固定版本，不使用 latest
+VERSION=v2.7.1
+
+# 从 https://github.com/EasyTier/EasyTier/releases/tag/v2.7.1
+# 下载对应平台压缩包并解压，确认版本
+./easytier-web --version
+
+sudo useradd --system --home /var/lib/baiwu-et-web --shell /usr/sbin/nologin baiwu-et
+sudo install -d -m 750 -o baiwu-et -g baiwu-et /opt/baiwu-et-web /var/lib/baiwu-et-web
+sudo install -m 755 easytier-web /opt/baiwu-et-web/easytier-web`;
+
+const webUnit = `# /etc/systemd/system/baiwu-et-web.service
+[Unit]
+Description=BAIWU EasyTier 2.7 central web/gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=baiwu-et
+Group=baiwu-et
+WorkingDirectory=/var/lib/baiwu-et-web
+ExecStart=/opt/baiwu-et-web/easytier-web -d /var/lib/baiwu-et-web/et.db --api-server-addr 127.0.0.1 --api-server-port 11211 -p tcp -c 11010 --gateway-peer-url tcp://et.example.com:11010 --console-log-level info --file-log-dir /var/lib/baiwu-et-web
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/baiwu-et-web
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target`;
+
+const webStart = `sudo install -m 644 baiwu-et-web.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now baiwu-et-web
+
+# API 未登录返回 401；API-only 版本访问 / 返回 404
+curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:11211/
+curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:11211/api/v1/networks`;
+
+const tunnel = `# 管理端只监听回环时，通过 SSH 隧道打开 dashboard
+ssh -N -L 11211:127.0.0.1:11211 ops@et.example.com
+# 浏览器访问 http://127.0.0.1:11211`;
+
+const credentialRequest = `curl -s -b cookie.txt -H 'Content-Type: application/json' \\
+  -d '{"ttl_seconds":7776000,"credential_id":"baiwu-proxy-01","reusable":false}' \\
+  https://et-api.internal:11211/api/v1/networks/<NETWORK_ID>/credentials
+
+# 响应中的 credential_secret 就是代理节点的入网凭据
+# 90 天 = 7776000 秒；TTL 不能为 0，也不能超过 365 天`;
+
+const credentialEnv = `# /etc/baiwu-et-proxy/credential.env
+# 权限必须是 600，属主 root；不要写入仓库或日志
+ET_CREDENTIAL=<credential_secret>`;
+
+const proxyToml = `# /etc/baiwu-et-proxy/proxy.toml
+instance_name = "baiwu-prod-proxy"
+hostname = "baiwu-proxy-01"
+ipv4 = "10.14.0.1/16"
+
+[network_identity]
+network_name = "binhynet"
+
+[[peer]]
+uri = "tcp://et.example.com:11010"
+
+[flags]
+enable_encryption = true
+mtu = 1360
+accept_dns = false`;
+
+const proxyUnit = `# /etc/systemd/system/baiwu-et-proxy.service
+[Unit]
+Description=BAIWU EasyTier 2.7 proxy
+After=network-online.target baiwu-et-web.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+EnvironmentFile=/etc/baiwu-et-proxy/credential.env
+ExecStart=/opt/baiwu-et-proxy/easytier-core -c /etc/baiwu-et-proxy/proxy.toml -r 127.0.0.1:15990 --no-listener --console-log-level info --file-log-level warn
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target`;
+
+const bffEnv = `# 百务控制面：三项必须同时配置，留空则回退到 SSH 管理路径
+EASYTIER_CENTRAL_URL=https://et-api.internal:11211
+EASYTIER_CENTRAL_USERNAME=baiwu-service
+EASYTIER_CENTRAL_PASSWORD=<service-password>`;
+
+const verify = `sudo systemctl status baiwu-et-web baiwu-et-proxy
+sudo journalctl -u baiwu-et-web -n 50 --no-pager
+
+# 代理节点的 RPC 只在回环
+sudo /opt/baiwu-et-proxy/easytier-cli -p 127.0.0.1:15990 peer
+ping -c 3 10.14.0.1
+
+# 百务控制面
+curl -fsS https://baiwu.example.com/healthz`;
+---
+
+<BaseLayout
+  title="EasyTier 2.7 部署与配置｜百务 BAIWU"
+  description="按百务的实际部署方式，完成 EasyTier 2.7 central、gateway、proxy 与百务 BFF 的关联配置，并了解 2.7.1 的版本边界、安全约束和排障方法。"
+  canonicalPath="/easytier/"
+>
+  <section class="page-hero">
+    <div class="container page-hero-grid">
+      <div>
+        <span class="page-kicker">EasyTier 2.7 Deployment</span>
+        <h1 class="page-title">把 EasyTier 2.7 部署成百务可接管的企业网络</h1>
+        <p class="page-lead">
+          百务不重新实现 VPN。这个教程从控制面、gateway、proxy 到 BFF 关联，给出一套可以落地的
+          EasyTier 2.7.1 配置路径，并明确哪些能力仍属于预发布边界。
+        </p>
+      </div>
+      <aside class="page-aside">
+        <span class="eyebrow">版本边界</span>
+        <strong>2.7.1 是 Pre-release</strong>
+        <p>接口和默认行为可能变化。生产部署请固定 tag 与镜像 digest，升级前先在隔离环境验证。</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <SectionHeading
+        eyebrow="拓扑"
+        title="先分清管理面、配置面和数据面"
+        copy="2.7 不是“一个容器跑完”。easytier-web 同时承担 central API、config server 和可选 gateway；proxy 负责 TUN 与企业内网。"
+      />
+      <div class="content-card" data-reveal>
+        <pre class="code-block"><code>{topology}</code></pre>
+      </div>
+      <div class="content-card" data-reveal>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>组件</th>
+              <th>监听 / 位置</th>
+              <th>职责</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>easytier-web</code></td>
+              <td><code>127.0.0.1:11211/tcp</code></td>
+              <td>central API、账号会话、网络/成员/凭据管理、SQLite</td>
+            </tr>
+            <tr>
+              <td>config server + gateway</td>
+              <td><code>0.0.0.0:11010/tcp</code></td>
+              <td>节点注册心跳、peer 流量接入；只对成员网段放行</td>
+            </tr>
+            <tr>
+              <td><code>easytier-core</code> proxy</td>
+              <td><code>10.14.0.1/16</code>，无监听</td>
+              <td>承载虚拟网络 TUN，访问企业内网；使用 credential 入网</td>
+            </tr>
+            <tr>
+              <td>百务 BFF</td>
+              <td>公网 HTTPS + 私有管理网</td>
+              <td>OIDC 登录、设备准入、IP 分配、按连接签发 credential</td>
+            </tr>
+            <tr>
+              <td>SQLite <code>et.db</code></td>
+              <td>控制面本地磁盘</td>
+              <td>保存网络、成员和凭据；必须加密备份</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note warning" style="margin-top: 18px;">
+        2.7.1 的 <code>easytier-web</code> 发布包是 API-only，访问 <code>/</code> 返回 404；
+        dashboard 是单独的静态包。不要把“没有页面”误判为服务没启动。
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeading
+        eyebrow="步骤"
+        title="从零启动一套 2.7 控制面"
+        copy="命令以 Linux + systemd 为例。域名、网段和凭据均为占位符，部署时替换。"
+      />
+      <div class="step-list">
+        <article class="step" data-reveal>
+          <div>
+            <h3>准备主机与版本</h3>
+            <p>
+              一台可被成员访问的 Linux 主机，至少 2 核 / 2 GB；固定公网或内网地址；开放
+              <code>11010/tcp</code> 给成员网段。<code>11211</code> 只监听回环或管理网。
+            </p>
+            <pre class="code-block"><code>{webInstall}</code></pre>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div>
+            <h3>启动 central + gateway</h3>
+            <p>
+              <code>-c 11010</code> 是 config server 监听端口，<code>--gateway-peer-url</code>
+              让同一个进程承接 proxy 的 peer 流量。两者共用 11010 时，不要在这台主机上再启动一个监听
+              11010 的普通 core。
+            </p>
+            <pre class="code-block"><code>{webUnit}</code></pre>
+            <pre class="code-block"><code>{webStart}</code></pre>
+            <p class="note" style="margin-top: 14px;">
+              生产日志保持 <code>info</code>。2.7.1 的 debug 日志可能打印 <code>network_secret</code>。
+            </p>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div>
+            <h3>注册账号并创建 Secure Mode 网络</h3>
+            <p>
+              通过 SSH 隧道打开 dashboard 或内嵌控制台，完成首个账号注册。随后创建网络：
+              <code>network_name</code> 与百务登记值一致，<code>virtual_cidr</code> 设为
+              <code>10.14.0.0/16</code>，<code>secure_mode=true</code>，并填写 proxy 的
+              <code>peer_urls</code>。
+            </p>
+            <pre class="code-block"><code>{tunnel}</code></pre>
+            <ul class="bullet-list" style="margin-top: 14px;">
+              <li>注册需要验证码；完成后用 <code>--disable-registration</code> 关闭开放注册并重启。</li>
+              <li>处置默认种子账号 <code>admin</code>/<code>user</code>，不要依赖默认口令。</li>
+              <li><code>network_secret</code> 由 central 保存，不下发给员工客户端。</li>
+            </ul>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div>
+            <h3>签发代理节点的长期 credential</h3>
+            <p>
+              proxy 使用 credential 入网，不需要 <code>network_secret</code>。建议 90 天 TTL、
+              <code>reusable=false</code>，并纳入轮换计划。签发接口使用已登录会话 Cookie。
+            </p>
+            <pre class="code-block"><code>{credentialRequest}</code></pre>
+            <p class="note warning" style="margin-top: 14px;">
+              2.7.1 的凭据列表会回显 secret，SQLite 也明文保存。控制面 API 和数据库必须按秘密资产保护。
+            </p>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div>
+            <h3>启动 proxy，把企业内网挂到虚拟网络</h3>
+            <p>
+              proxy 以 root 运行以创建 TUN；<code>--no-listener</code> 表示只主动连接 gateway。
+              长期凭据放在 600 权限的 EnvironmentFile，不写入 TOML。
+            </p>
+            <pre class="code-block"><code>{credentialEnv}</code></pre>
+            <pre class="code-block"><code>{proxyToml}</code></pre>
+            <pre class="code-block"><code>{proxyUnit}</code></pre>
+            <p class="note" style="margin-top: 14px;">
+              如果 proxy 与 web 同机，peer 地址不要写 <code>127.0.0.1</code>。2.7.1 的 core
+              会在非回环接口上绑定源地址，回环目标可能一直停在 SYN-SENT；改用主机真实接口地址。
+            </p>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div>
+            <h3>在百务 BFF 中关联 central</h3>
+            <p>
+              配置三项 central 凭据后，百务不再通过 SSH 调用 <code>easytier-cli</code>，而是用
+              central API 签发和撤销 credential。三项必须同时存在，留空会回退到 SSH 路径。
+            </p>
+            <pre class="code-block"><code>{bffEnv}</code></pre>
+            <p class="note" style="margin-top: 14px;">
+              BFF 与 central 同机时可以使用 <code>http://127.0.0.1:11211</code>；跨主机必须经 TLS
+              和私有管理网，不能把 11211 暴露到公网。
+            </p>
+            <ul class="bullet-list" style="margin-top: 14px;">
+              <li>central 中的 <code>network_name</code> 必须与百务网络登记值完全一致。</li>
+              <li>百务网络填写 CIDR <code>10.14.0.0/16</code>、就绪地址 <code>10.14.0.1:80</code>。</li>
+              <li>2.7 当前 credential API 不支持 ACL group；百务的 group 字段在该模式下不生效。</li>
+              <li>2.7 没有 REST 设备注册接口；设备通过 config server 心跳出现，成员只能选择已有设备 UUID。</li>
+            </ul>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div>
+            <h3>验证端到端链路</h3>
+            <p>
+              先确认服务、RPC 和 proxy 网络，再从百务客户端登录并连接。客户端只拿到短期
+              credential，不应该看到 network_secret 或 EasyTier 配置。
+            </p>
+            <pre class="code-block"><code>{verify}</code></pre>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container split-grid">
+      <div class="split-sticky">
+        <span class="eyebrow">安全边界</span>
+        <h2 class="section-title" style="margin-top: 12px;">2.7.1 能做什么，不能做什么</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          这套部署把 EasyTier 当作网络控制面和数据面，不把它的用户体系当作业务权限系统。
+          身份、设备准入、审批和审计仍由百务负责。
+        </p>
+        <a class="button button-primary" style="margin-top: 24px;" href="/security/">
+          查看百务安全架构
+          <Icon name="arrow" size={16} />
+        </a>
+      </div>
+      <div>
+        <article class="content-card">
+          <h3>必须接受的现状</h3>
+          <ul class="bullet-list">
+            <li>central API 只有浏览器会话，没有 Service Token / M2M；百务用专用服务账号登录。</li>
+            <li>Session Cookie 没有 Secure 标记；必须在反向代理上终止 TLS，且不要暴露到不可信网络。</li>
+            <li>CORS 会反射任意 Origin 并允许携带凭据；管理 API 不应直接暴露给公网。</li>
+            <li>凭据 secret 会出现在列表接口和 SQLite；备份和控制面主机都按高敏感资产处理。</li>
+            <li>上游 Secure Mode 组 ACL 仍存在可伪造身份的绕过问题；不要把它当强隔离边界。</li>
+          </ul>
+        </article>
+        <article class="content-card">
+          <h3>可以依赖的能力</h3>
+          <ul class="bullet-list">
+            <li>Secure Mode + credential：每台设备独立凭据，撤销后在线节点约 3 秒内断开。</li>
+            <li>TTL 与 <code>reusable=false</code>：限制有效期和同时可路由身份。</li>
+            <li>central 托管网络、成员、凭据和多租户隔离。</li>
+            <li>proxy 节点承载 TUN 与企业内网，客户端保持 Split Tunnel。</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeading
+        eyebrow="故障排查"
+        title="先看端口和日志，再怀疑客户端"
+        copy="以下现象来自 2.7.1 的实际部署记录，按出现频率排序。"
+      />
+      <div class="content-card" data-reveal>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>现象</th>
+              <th>常见原因</th>
+              <th>处理</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>访问控制面 <code>/</code> 返回 404</td>
+              <td>使用了 API-only 的 <code>easytier-web</code></td>
+              <td>启动单独的 dashboard，或改用 <code>easytier-web-embed</code> 做验证</td>
+            </tr>
+            <tr>
+              <td>proxy 连接一直 SYN-SENT</td>
+              <td>peer 指向 <code>127.0.0.1</code>，core 在非回环接口绑源地址</td>
+              <td>改用主机真实接口地址或域名</td>
+            </tr>
+            <tr>
+              <td><code>Address already in use</code></td>
+              <td>旧版 core 或另一个 config server 占用了 11010</td>
+              <td>停掉旧服务；同一主机只保留一个 11010 监听者</td>
+            </tr>
+            <tr>
+              <td><code>invalid proof and unknown credential</code></td>
+              <td>凭据已过期、被撤销，或尚未同步到成员</td>
+              <td>检查 TTL 和撤销状态；等待 5–10 秒；重新签发</td>
+            </tr>
+            <tr>
+              <td>成员在线但互相 ping 不通</td>
+              <td>central 下发的成员默认没有监听器，peer_urls 也不对</td>
+              <td>设置正确 peer_urls，必要时下发 <code>listener_urls</code></td>
+            </tr>
+            <tr>
+              <td>重启 web 后所有登录失效</td>
+              <td>会话签名密钥每次启动随机</td>
+              <td>重新登录；百务适配器会自动重登录</td>
+            </tr>
+            <tr>
+              <td>SQLite <code>disk I/O error</code></td>
+              <td>容器运行时从宿主机直接打开 WAL 数据库</td>
+              <td>停容器后备份；生产使用 named volume 或本机磁盘</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <SectionHeading
+        eyebrow="版本选择"
+        title="什么时候用 2.7，什么时候留在 2.6.4"
+        copy="2.7 的 central 更适合由 BFF 统一签发凭据；2.6.4 + SSH 管理节点仍适合已有稳定部署。"
+      />
+      <div class="content-card" data-reveal>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>能力</th>
+              <th>EasyTier 2.6.4</th>
+              <th>EasyTier 2.7.1</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>凭据管理</td>
+              <td>管理节点 CLI/RPC，百务经 SSH 调用</td>
+              <td>central HTTP API，百务直接调用</td>
+            </tr>
+            <tr>
+              <td>凭据参数</td>
+              <td>TTL、group、allowed_proxy_cidrs、reusable</td>
+              <td>TTL、credential_id、reusable；不含 group</td>
+            </tr>
+            <tr>
+              <td>设备注册</td>
+              <td>不适用</td>
+              <td>config server 心跳自动注册，无 REST 注册接口</td>
+            </tr>
+            <tr>
+              <td>成熟度</td>
+              <td>稳定版</td>
+              <td>预发布，接口可能变化</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top: 18px;">
+        百务默认使用 2.7 central，同时保留 2.6.4/SSH 兼容路径。迁移时先并行验证凭据签发和撤销，
+        再切换生产流量。
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split-grid">
+      <div>
+        <span class="eyebrow">参考</span>
+        <h2 class="section-title" style="margin-top: 12px;">以固定 tag 和上游原文为准</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          本教程按 v2.7.1 的发布包与实际部署行为编写。升级到新的 2.7.x 版本前，先对照上游
+          Release、central API 源码和已知问题重新验证。
+        </p>
+      </div>
+      <div class="content-card">
+        <ul class="bullet-list">
+          <li>
+            <a href="https://github.com/EasyTier/EasyTier/releases/tag/v2.7.1" target="_blank" rel="noreferrer">
+              EasyTier v2.7.1 Release
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/EasyTier/EasyTier/blob/v2.7.1/easytier-web/src/restful/central_network.rs" target="_blank" rel="noreferrer">
+              central network API 源码
+            </a>
+          </li>
+          <li>
+            <a href="https://easytier.cn/guide/network/secure-mode.html" target="_blank" rel="noreferrer">
+              Secure Mode 与 credential 文档
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/EasyTier/EasyTier/issues/2893" target="_blank" rel="noreferrer">
+              Issue #2893：Secure Mode ACL 绕过
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/Bin-hy/baiwu/tree/main/deploy" target="_blank" rel="noreferrer">
+              百务 deploy/ 模板
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    title="先把网络控制面跑通，再交给百务接管。"
+    copy="完整环境变量、Compose 与 systemd 模板在仓库 deploy/ 目录；下一步用百务客户端完成第一次接入。"
+  />
+</BaseLayout>

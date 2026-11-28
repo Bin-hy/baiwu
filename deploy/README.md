@@ -1,5 +1,8 @@
 # 百务 BAIWU 部署
 
+EasyTier 2.7 控制面、gateway、proxy 与 BFF 关联的完整教程见官网
+[EasyTier 2.7 部署与配置](https://www.baiwu.gataccay.com/easytier/)。
+
 支持两种方式：
 
 - Docker / Compose：使用 GHCR 后端镜像，推荐。
