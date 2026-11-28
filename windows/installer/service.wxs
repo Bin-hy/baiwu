@@ -26,8 +26,7 @@
     <InstallExecuteSequence>
       <Custom Action="StopBaiwuService" Before="InstallFiles">NOT Installed OR REINSTALL</Custom>
       <Custom Action="InstallBaiwuService" After="InstallFiles">NOT Installed OR REINSTALL</Custom>
-      <Custom Action="StopBaiwuService" Before="RemoveFiles">REMOVE~="ALL"</Custom>
-      <Custom Action="RemoveBaiwuService" After="StopBaiwuService" Before="RemoveFiles">REMOVE~="ALL"</Custom>
+      <Custom Action="RemoveBaiwuService" Before="RemoveFiles">REMOVE~="ALL"</Custom>
     </InstallExecuteSequence>
   </Fragment>
 </Wix>
