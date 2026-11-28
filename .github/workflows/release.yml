@@ -1,19 +1,75 @@
-name: Release macOS client
+name: Release
 
 on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: macos-14
+  backend-image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Resolve image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=ref,event=tag
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
+          labels: |
+            org.opencontainers.image.title=BinERP
+            org.opencontainers.image.description=BinERP EasyTier access control plane
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: true
+
+  macos-package:
+    runs-on: macos-14
+    environment:
+      name: production
+      url: https://baiwu.gataccay.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify release notes
+        run: test -s ".github/release-notes/${GITHUB_REF_NAME}.md"
 
       - uses: actions/setup-go@v5
         with:
@@ -46,7 +102,7 @@ jobs:
           BASE_URL="${BINERP_BASE_URL:-}"
           FEED="${BINERP_UPDATE_FEED:-}"
           if [[ -z "$BASE_URL" ]]; then
-            echo "BINERP_BASE_URL repository variable is required" >&2
+            echo "BINERP_BASE_URL environment variable is required" >&2
             exit 1
           fi
           if [[ "$BASE_URL" != https://* ]]; then
@@ -72,14 +128,38 @@ jobs:
           test -s mac/build/BinERP-macos-universal.pkg
           test -s mac/build/BinERP-macos-universal.pkg.sha256
 
-      - name: Publish release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-pkg
+          path: |
+            mac/build/BinERP-macos-universal.pkg
+            mac/build/BinERP-macos-universal.pkg.sha256
+          if-no-files-found: error
+
+  publish:
+    needs:
+      - backend-image
+      - macos-package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-pkg
+          path: dist
+
+      - uses: softprops/action-gh-release@v2
         with:
           name: BinERP ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
+          body_path: .github/release-notes/${{ github.ref_name }}.md
           draft: false
           prerelease: false
+          make_latest: true
           fail_on_unmatched_files: true
           files: |
-            mac/build/BinERP-macos-universal.pkg
-            mac/build/BinERP-macos-universal.pkg.sha256
+            dist/BinERP-macos-universal.pkg
+            dist/BinERP-macos-universal.pkg.sha256

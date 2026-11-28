@@ -1,0 +1,21 @@
+services:
+  binerp:
+    image: ${BINERP_IMAGE:-ghcr.io/bin-hy/baiwu:latest}
+    restart: unless-stopped
+    env_file:
+      - path: binerp.container.env
+        format: raw
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - binerp-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  binerp-data:

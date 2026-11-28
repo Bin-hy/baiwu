@@ -1,4 +1,6 @@
 .env
+.ci/
+deploy/binerp.container.env
 data/
 bin/
 server/bin/

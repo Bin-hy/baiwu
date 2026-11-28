@@ -6,7 +6,7 @@
 
 ```bash
 BINERP_VERSION=0.2.0 \
-BINERP_BASE_URL=https://binerp.example.com \
+BINERP_BASE_URL=https://baiwu.gataccay.com \
 BINERP_UPDATE_FEED=https://api.github.com/repos/Bin-hy/baiwu/releases/latest \
 BINERP_CORE_ARM64=/path/to/macos-aarch64/easytier-core \
 BINERP_CORE_X86_64=/path/to/macos-x86_64/easytier-core \
@@ -61,12 +61,13 @@ sudo rm -rf /Applications/BinERP.app
 
 ## GitHub Actions
 
-`.github/workflows/release-macos.yml` 在 `v*` tag 时构建并发布：
+`.github/workflows/release.yml` 在 `v*` tag 时同时构建后端镜像和 macOS pkg：
 
-- repository variable `BINERP_BASE_URL` 必填，必须是 https
-- repository variable `BINERP_UPDATE_FEED` 可选，默认当前仓库的 GitHub latest release API
+- GitHub Environment `production` 的 variable `BINERP_BASE_URL` 必填，必须是 https
+- GitHub Environment variable `BINERP_UPDATE_FEED` 可选，默认当前仓库的 GitHub latest release API
+- `.github/release-notes/<tag>.md` 必填，Release notes 从该文件读取
 - 固定 EasyTier core v2.7.1，lipo 成 universal
-- 产物上传到公开 Release，包含 pkg 和 SHA-256
+- pkg 与 SHA-256 上传到公开 Release；后端镜像推送 GHCR
 
 ## 更新行为
 

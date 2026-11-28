@@ -1,0 +1,12 @@
+.git
+.gitignore
+.github
+.DS_Store
+*.log
+mac
+specs
+web/node_modules
+web/dist
+server/data
+server/bin
+server/webdist/dist

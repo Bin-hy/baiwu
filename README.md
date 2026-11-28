@@ -10,6 +10,7 @@
 - 单二进制内嵌 Vue 管理端
 - macOS 原生 ERP 式主窗口 + 菜单栏快捷入口 + root Helper（utun、Ed25519 profile 验签、Split Tunnel）
 - universal `.pkg` 安装包、GitHub Actions 自动发布、App 内更新检查与 pkg 下载
+- 后端 GHCR 镜像、Docker Compose 部署和版本化 Release notes
 - 审计、敏感值脱敏、SQLite 持久化
 
 尚未包含：Windows/移动客户端、Network Extension、ERP 业务模块、HA/多实例、管理员 CRUD、静默自动安装、Developer ID 公证。
@@ -20,8 +21,9 @@
 server/   Go 控制面 + 内嵌 Vue 静态资源
 web/      Vue 3 + TypeScript 管理端源码
 mac/      SwiftUI 客户端、Go Helper、构建与安装脚本
+deploy/   容器、环境变量、systemd、反向代理示例
 specs/    spec / plan / task / checklist
-deploy/   环境变量、systemd、反向代理示例
+Dockerfile  后端多阶段镜像
 ```
 
 ## 1. 构建
@@ -224,6 +226,35 @@ App 启动后及每 24 小时从当前后端的 `/api/client/config` 获取更�
 
 ## 5. 部署
 
+### Docker Compose（推荐）
+
+每次 `v*` 发布都会推送后端镜像：
+
+```text
+ghcr.io/bin-hy/baiwu:v0.2.4
+ghcr.io/bin-hy/baiwu:latest
+```
+
+```bash
+cd deploy
+cp binerp.container.env.example binerp.container.env
+chmod 600 binerp.container.env
+
+docker compose run --rm binerp gen-profile-key /data/profile.key
+printf '%s\n' 'your-strong-password' | \
+  docker compose run --rm -T binerp hash-password
+
+docker compose pull
+docker compose up -d
+curl -fsS http://127.0.0.1:8080/healthz
+```
+
+容器以非 root 用户运行，`/data` 保存 SQLite 和 profile 私钥，只监听 `127.0.0.1:8080`；TLS 由 Nginx/Caddy 终止。详细说明、GHCR 可见性和备份方式见 [`deploy/README.md`](deploy/README.md)。
+
+运行时密钥只配置在服务器的 `deploy/binerp.container.env`，不要放进 GitHub Actions 或镜像。
+
+### systemd（不用容器）
+
 `deploy/` 提供：
 
 - `binerp.env.example`：完整环境变量说明
@@ -249,6 +280,24 @@ SSH 身份放在服务用户 home：
 ```
 
 权限 600/700。反向代理终止 TLS，控制面只监听 `127.0.0.1:8080`。
+
+### 发布与 GitHub Actions
+
+在仓库 `Settings → Environments` 创建 `production` 环境，添加 Environment variable：
+
+- `BINERP_BASE_URL`：macOS 客户端默认后端，必须是 `https://`
+- `BINERP_UPDATE_FEED`：可选，默认当前仓库 latest Release API
+
+后端运行时的 OIDC、数据库和 EasyTier central 凭据属于服务器配置，不要放进 GitHub Actions。
+
+发布前编写 `.github/release-notes/v<version>.md`，然后推送 tag：
+
+```bash
+git tag v0.2.4
+git push origin v0.2.4
+```
+
+workflow 会同时构建后端多架构镜像和 macOS pkg，二者成功后创建 GitHub Release；Release notes 从版本文件读取。
 
 ## 6. 备份与恢复
 
@@ -288,6 +337,9 @@ npm run build
 
 cd ../mac/Helper
 go test ./...
+
+cd ../..
+docker build -t binerp-backend:test .
 ```
 
 服务端集成测试覆盖：管理员登录/CSRF、网络校验、Mac 设备注册与签名 profile、设备禁用、OIDC 绑定回调、静态资源 SPA 回退。
