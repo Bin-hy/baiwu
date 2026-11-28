@@ -26,7 +26,7 @@
 | 新建 | `windows/ui/src-tauri/src/commands.rs` | Tauri commands/事件 |
 | 新建 | `windows/ui/src-tauri/src/tray.rs` | 托盘与窗口生命周期 |
 | 新建 | `windows/ui/src/` | Vue 登录/首页/设置 |
-| 新建 | `windows/installer/service.wxs` | MSI 服务安装 fragment |
+| 新建 | `windows/installer/main.wxs` | MSI 服务安装 fragment |
 | 新建 | `windows/build.ps1` | 打包 x64/ARM64 MSI |
 | 新建 | `windows/README.md` | 构建、安装、排障 |
 | 新建 | `.github/workflows/windows.yml` | Windows CI 构建/测试 |
@@ -195,7 +195,7 @@
 
 ## T14: MSI 与安装器
 
-**文件：** `windows/installer/service.wxs`、`windows/build.ps1`、`windows/README.md`
+**文件：** `windows/installer/main.wxs`、`windows/build.ps1`、`windows/README.md`
 **依赖：** T6、T7、T12
 **步骤：**
 1. 组装 UI、service、EasyTier core、wintun/Packet/WinDivert。

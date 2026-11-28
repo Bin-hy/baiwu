@@ -5,7 +5,7 @@
 - `ui/`：Tauri 2 + Vue 3 客户端与托盘
 - `ui/src-tauri/`：Rust 安全/API/OIDC/Credential Manager 和 Service pipe client
 - `service/`：Go Windows Service，验证 profile 并管理 Wintun/EasyTier core
-- `installer/service.wxs`：Tauri MSI 中的服务安装 fragment
+- `installer/main.wxs`：Tauri MSI 中的服务安装 fragment
 - `build.ps1`：下载 EasyTier Windows core、编译 Service、构建 x64/ARM64 MSI
 
 ## 前置条件

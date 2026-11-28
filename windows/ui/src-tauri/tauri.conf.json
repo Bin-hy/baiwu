@@ -42,9 +42,7 @@
         "type": "downloadBootstrapper"
       },
       "wix": {
-        "fragmentPaths": [
-          "../../installer/service.wxs"
-        ]
+        "template": "../../installer/main.wxs"
       }
     },
     "resources": {
