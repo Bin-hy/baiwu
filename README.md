@@ -2,13 +2,16 @@
 
 > 百务归一，经营有序。
 
-面向企业的统一网络与业务工作台。当前通过 EasyTier 提供企业网络接入：员工在 macOS 原生客户端完成 OIDC 登录，控制面自动登记设备、分配网络与 IP、签发短期凭据；管理员在 Web 控制台管理网络、设备和凭据生命周期。内部工程代号仍为 `binerp`。
+面向企业的统一网络与业务工作台。百务**基于 EasyTier 构建企业 VPN**，不自己实现 VPN 数据面：EasyTier 负责加密隧道、P2P/relay、TUN 和虚拟网络；百务负责 OIDC 身份、设备准入、网络与 IP 分配、短期 credential 编排、profile 签名、管理端和自动更新。
+
+员工在 macOS 原生客户端完成 OIDC 登录，控制面自动登记设备、分配网络与 IP、签发短期凭据；管理员在 Web 控制台管理网络、设备和凭据生命周期。内部工程代号仍为 `binerp`。
 
 当前为 MVP 实现，已打通：
 
 - 管理员本地密码登录、强制改密、OIDC 身份绑定
 - 网络注册表与 IP 池管理
 - 设备自动注册、P-256 设备签名、按设备签发/轮换/撤销 EasyTier credential
+- EasyTier 2.7 central credential API 与 gateway/proxy 编排
 - 单二进制内嵌 Vue 管理端
 - macOS 原生工作台 + 菜单栏快捷入口 + root Helper（utun、Ed25519 profile 验签、Split Tunnel）
 - universal `.pkg` 安装包、GitHub Actions 自动发布、App 内更新检查与 pkg 下载
@@ -30,6 +33,50 @@ deploy/   容器、环境变量、systemd、反向代理示例
 specs/    spec / plan / task / checklist
 Dockerfile  后端多阶段镜像
 ```
+
+## EasyTier 依赖与职责边界
+
+百务不是 VPN 协议实现，也不是 EasyTier 的 fork。项目直接依赖 [EasyTier](https://github.com/EasyTier/EasyTier) 作为企业 VPN 数据面：
+
+```text
+macOS App
+  └─ Go Helper ── easytier-core ──┐
+                                  ├─ EasyTier central / gateway / proxy
+百务 BFF（OIDC、设备、IPAM、profile）┘          │
+                                                └─ 企业内网 peer
+```
+
+**EasyTier 负责：**
+
+- 加密隧道、P2P、relay、NAT 穿透和 TUN/utun
+- 虚拟网络、路由、peer 发现与网络连通性
+- Secure Mode、credential 校验和实际数据转发
+- 2.7 central、gateway、proxy 节点
+
+**百务负责：**
+
+- OIDC 登录、用户身份和会话
+- 设备注册、P-256 设备密钥与请求签名
+- 网络登记、CIDR/IP 池管理和设备虚拟 IP 分配
+- 通过 EasyTier central credential API（或兼容 SSH 路径）签发/轮换/撤销短期 credential
+- Ed25519 profile 签名、Helper 验签、后端公钥 pin 和信任确认
+- macOS 原生工作台、菜单栏、Split Tunnel、自动更新
+- 管理端、审计、凭据生命周期和多后端部署
+
+**百务解决的是“EasyTier 之上”的问题：**
+
+| 问题 | 百务的处理 |
+|------|------------|
+| 员工如何证明身份 | OIDC 登录换取用户会话 |
+| 哪台设备可以接入 | P-256 设备注册和签名 |
+| 设备拿到哪个 IP | 网络 CIDR/IP 池分配并写入签名 profile |
+| credential 如何轮换和撤销 | 每次连接签发、到期轮换、管理端撤销 |
+| 如何避免共享 network_secret | 使用设备 credential；不向客户端下发共享 secret |
+| 如何确认连接的是正确后端 | profile 验签 + 后端公钥首次 pin |
+| 管理员如何观察和追责 | 管理端设备状态、凭据和审计记录 |
+| 如何安装和升级 | universal pkg、Helper、自动更新和 GitHub Release |
+
+默认使用 EasyTier 2.7.1 central credential API；保留 EasyTier 2.6.4/SSH 管理路径用于兼容已有节点。EasyTier 的 group ACL 不被百务当作强 ACL，设备边界仍以 credential、网络隔离和主机控制为准。
 
 ## 1. 构建
 
