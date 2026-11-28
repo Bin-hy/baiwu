@@ -74,8 +74,14 @@ jobs:
         shell: pwsh
         run: |
           $msi = Get-ChildItem windows/dist/*.msi | Select-Object -First 1
-          Start-Process msiexec.exe -ArgumentList @('/i', $msi.FullName, '/qn', '/norestart') -Wait
-          $service = Get-Service -Name BAIWUService -ErrorAction Stop
+          $log = Join-Path $PWD "msi-install.log"
+          $proc = Start-Process msiexec.exe -ArgumentList @('/i', $msi.FullName, '/qn', '/norestart', '/l*v', $log) -Wait -PassThru
+          Write-Host "installer exit=$($proc.ExitCode)"
+          if (Test-Path $log) { Get-Content $log | Select-String -Pattern 'BAIWU|Return value 3|error|Error' | Select-Object -Last 40 }
+          if ($proc.ExitCode -ne 0) { throw "MSI install failed: $($proc.ExitCode)" }
+          if (Test-Path "$env:ProgramFiles\BAIWU") { Get-ChildItem "$env:ProgramFiles\BAIWU" -Recurse | Select-Object FullName }
+          $service = Get-Service -Name BAIWUService -ErrorAction SilentlyContinue
+          if (-not $service) { throw "BAIWUService was not installed" }
           if ($service.Status -ne 'Running') { throw "BAIWUService is not running" }
           Start-Process msiexec.exe -ArgumentList @('/x', $msi.FullName, '/qn', '/norestart') -Wait
           if (Get-Service -Name BAIWUService -ErrorAction SilentlyContinue) { throw "BAIWUService survived uninstall" }
