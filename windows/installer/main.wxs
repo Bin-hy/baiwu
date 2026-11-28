@@ -59,15 +59,15 @@
             Return="ignore" />
         <CustomAction
             Id="InstallBaiwuService"
-            Directory="INSTALLDIR"
-            ExeCommand='service\baiwu-service.exe --install'
+            Directory="SystemFolder"
+            ExeCommand='&quot;[INSTALLDIR]service\baiwu-service.exe&quot; --install'
             Execute="deferred"
             Impersonate="no"
             Return="check" />
         <CustomAction
             Id="RemoveBaiwuService"
-            Directory="INSTALLDIR"
-            ExeCommand='service\baiwu-service.exe --uninstall'
+            Directory="SystemFolder"
+            ExeCommand='&quot;[INSTALLDIR]service\baiwu-service.exe&quot; --uninstall'
             Execute="deferred"
             Impersonate="no"
             Return="ignore" />

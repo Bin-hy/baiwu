@@ -20,7 +20,7 @@ func installService() error {
 	}
 	manager, err := mgr.Connect()
 	if err != nil {
-		return err
+		return fmt.Errorf("connect service manager: %w", err)
 	}
 	defer manager.Disconnect()
 
@@ -43,13 +43,13 @@ func installService() error {
 			StartType:   mgr.StartAutomatic,
 		})
 		if err != nil {
-			return err
+			return fmt.Errorf("create service: %w", err)
 		}
 		service.Close()
 	}
 	service, err = manager.OpenService(serviceName)
 	if err != nil {
-		return err
+		return fmt.Errorf("open service: %w", err)
 	}
 	defer service.Close()
 	if err := service.Start(); err != nil {

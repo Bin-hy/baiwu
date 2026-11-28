@@ -78,6 +78,7 @@ jobs:
           $proc = Start-Process msiexec.exe -ArgumentList @('/i', $msi.FullName, '/qn', '/norestart', '/l*v', $log) -Wait -PassThru
           Write-Host "installer exit=$($proc.ExitCode)"
           if (Test-Path $log) { Get-Content $log | Select-String -Pattern 'BAIWU|Return value 3|error|Error' | Select-Object -Last 40 }
+          if (Test-Path 'C:\baiwu-service-install.log') { Get-Content 'C:\baiwu-service-install.log' }
           if ($proc.ExitCode -ne 0) { throw "MSI install failed: $($proc.ExitCode)" }
           if (Test-Path "$env:ProgramFiles\BAIWU") { Get-ChildItem "$env:ProgramFiles\BAIWU" -Recurse | Select-Object FullName }
           $service = Get-Service -Name BAIWUService -ErrorAction SilentlyContinue

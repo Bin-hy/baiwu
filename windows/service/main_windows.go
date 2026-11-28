@@ -60,6 +60,7 @@ func main() {
 		switch os.Args[1] {
 		case "--install":
 			if err := installService(); err != nil {
+				_ = os.WriteFile(`C:\baiwu-service-install.log`, []byte(err.Error()), 0600)
 				log.Fatal(err)
 			}
 			return
