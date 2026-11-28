@@ -28,6 +28,15 @@ struct ProfileSummary: Decodable {
     let mtu: Int
     let readyAddr: String
     let expiresAt: Int64
+
+    enum CodingKeys: String, CodingKey {
+        case version, ipv4, mtu
+        case deviceID = "device_id"
+        case networkName = "network_name"
+        case peerURLs = "peer_urls"
+        case readyAddr = "ready_addr"
+        case expiresAt = "expires_at"
+    }
 }
 
 struct DeviceStatusPayload: Decodable {
@@ -39,6 +48,16 @@ struct DeviceStatusPayload: Decodable {
     let credentialID: String?
     let credentialExpiresAt: Int64?
     let lastSeenAt: Int64?
+
+    enum CodingKeys: String, CodingKey {
+        case status, ipv4
+        case deviceID = "device_id"
+        case userID = "user_id"
+        case networkID = "network_id"
+        case credentialID = "credential_id"
+        case credentialExpiresAt = "credential_expires_at"
+        case lastSeenAt = "last_seen_at"
+    }
 }
 
 struct APIError: LocalizedError {
@@ -83,6 +102,11 @@ final class APIClient {
         struct Payload: Decodable {
             let authorizeURL: String
             let state: String
+
+            enum CodingKeys: String, CodingKey {
+                case state
+                case authorizeURL = "authorize_url"
+            }
         }
         let payload: Payload = try await send(try makeRequest(path: "/api/auth/start", method: "GET"))
         guard let url = URL(string: payload.authorizeURL) else {
@@ -145,9 +169,7 @@ final class APIClient {
 
     func decodeProfile(_ envelope: ProfileEnvelope) -> ProfileSummary? {
         guard let raw = Data(base64Encoded: envelope.profile) else { return nil }
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try? decoder.decode(ProfileSummary.self, from: raw)
+        return try? JSONDecoder().decode(ProfileSummary.self, from: raw)
     }
 
     private func signedRequest(path: String, token: String, identity: DeviceIdentity) throws -> URLRequest {
@@ -208,10 +230,8 @@ final class APIClient {
         guard (200..<300).contains(response.statusCode) else {
             throw decodeError(data: data, response: response)
         }
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
         do {
-            return try decoder.decode(T.self, from: data)
+            return try JSONDecoder().decode(T.self, from: data)
         } catch {
             throw APIError(code: "decode_failed", message: "无法解析服务端响应", status: response.statusCode)
         }
