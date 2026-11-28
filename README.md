@@ -152,6 +152,7 @@ ERP 业务模块属于后续路线。当前版本交付的是“企业网络与�
 server/   Go 控制面 + 内嵌 Vue 管理端
 web/      Vue 3 + TypeScript 管理端源码
 mac/      SwiftUI 客户端、Go Helper、构建与安装脚本
+windows/  Tauri + Vue 客户端、Go Windows Service、MSI 构建
 site/     Astro 品牌官网
 assets/   归一印与 App 图标 SVG
 deploy/   Compose、环境变量、systemd、Caddy/Nginx 示例
@@ -195,6 +196,19 @@ mac/build/easytier-helper
 ```bash
 EASYTIER_CORE=/path/to/easytier-core ./build.sh
 ```
+
+### Windows 客户端
+
+Windows 核心客户端由 Tauri 2 + Vue UI、Go Windows Service 和 EasyTier Windows core/Wintun 组成。需要 Windows 10 22H2/11、Go 1.26.5、Node 22、Rust MSVC target 和 Tauri 2 CLI。
+
+```powershell
+.\windows\build.ps1 -Arch x64
+# 或 ARM64
+.\windows\build.ps1 -Arch arm64
+```
+
+产物为 `windows/dist/BAIWU-Windows-x64.msi` 或 `arm64.msi`。当前为开发/内部构建，未发布正式 MSI；Service 安装、Wintun 和真实隧道需在 Windows 上验收。详细说明见 `windows/README.md`。
+
 
 ## 2. 配置
 
@@ -505,4 +519,4 @@ docker build -t binerp-backend:test .
 - 不做 Network Extension；Helper 需要 root LaunchDaemon 和一次安装授权。
 - 不做 Developer ID/公证；正式外部分发前需要签名与公证。ad-hoc 重新构建后，macOS 可能要求重新授权 Keychain 设备密钥。
 - 不做 HA、多实例、Postgres、Redis。
-- 不做 Windows 客户端；协议与服务端已为后续客户端保留。
+- Windows 核心客户端已实现，但 MSI 尚未正式发布；Windows/cross-platform 兼容性仍需真机验收。

@@ -19,3 +19,11 @@ mac/DerivedData/
 *.log
 
 mac/Helper/helper
+
+windows/ui/node_modules/
+windows/ui/dist/
+windows/ui/src-tauri/target/
+windows/ui/src-tauri/gen/
+windows/ui/src-tauri/resources/service/*
+!windows/ui/src-tauri/resources/service/.gitkeep
+windows/dist/

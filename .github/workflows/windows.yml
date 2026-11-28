@@ -1,0 +1,81 @@
+name: Windows client
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "windows/**"
+      - "assets/brand/**"
+      - ".github/workflows/windows.yml"
+  pull_request:
+    paths:
+      - "windows/**"
+      - "assets/brand/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+            rust: x86_64-pc-windows-msvc
+          - arch: arm64
+            runner: windows-11-arm
+            rust: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.5"
+          cache-dependency-path: windows/service/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: windows/ui/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust }}
+
+      - name: Test Go service
+        working-directory: windows/service
+        run: go test ./...
+
+      - name: Test Rust core
+        working-directory: windows/ui/src-tauri
+        run: cargo test --target ${{ matrix.rust }}
+
+      - name: Build MSI
+        shell: pwsh
+        env:
+          BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL || 'https://baiwu.gataccay.com' }}
+        run: ./windows/build.ps1 -Arch ${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BAIWU-Windows-${{ matrix.arch }}
+          path: windows/dist/*.msi
+          if-no-files-found: error
+
+      - name: Install/uninstall smoke
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem windows/dist/*.msi | Select-Object -First 1
+          Start-Process msiexec.exe -ArgumentList @('/i', $msi.FullName, '/qn', '/norestart') -Wait
+          $service = Get-Service -Name BAIWUService -ErrorAction Stop
+          if ($service.Status -ne 'Running') { throw "BAIWUService is not running" }
+          Start-Process msiexec.exe -ArgumentList @('/x', $msi.FullName, '/qn', '/norestart') -Wait
+          if (Get-Service -Name BAIWUService -ErrorAction SilentlyContinue) { throw "BAIWUService survived uninstall" }
