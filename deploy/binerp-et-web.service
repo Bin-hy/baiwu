@@ -1,0 +1,22 @@
+[Unit]
+Description=BinERP EasyTier 2.7 central web/gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=binerp-et
+Group=binerp-et
+WorkingDirectory=/var/lib/binerp-et-web
+# Replace easytier.example.com and the ports for the target deployment.
+ExecStart=/opt/binerp-et-web/easytier-web -d /var/lib/binerp-et-web/et.db --api-server-addr 127.0.0.1 --api-server-port 11211 -p tcp -c 11010 --gateway-peer-url tcp://easytier.example.com:11010 --console-log-level info --file-log-dir /var/lib/binerp-et-web
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/binerp-et-web
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

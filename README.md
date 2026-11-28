@@ -134,9 +134,9 @@ set +a
 
 控制面不保存 network_secret，也不会在 credential 签发失败时降级为共享密码。
 
-### 可选：2.7 central credential API
+### EasyTier 2.7 central credential API
 
-如果已部署 EasyTier 2.7 `easytier-web` central mode，可以不再 SSH 到管理节点：
+已部署 EasyTier 2.7 `easytier-web` central mode 时，BinERP 不再 SSH 到管理节点：
 
 ```bash
 export EASYTIER_CENTRAL_URL=https://et-web.internal:11211
@@ -147,8 +147,19 @@ export EASYTIER_CENTRAL_PASSWORD=...
 - 三项必须同时配置；留空则使用 SSH。
 - central 中必须存在与 BinERP 网络 `network_name` 同名的网络。
 - 2.7 当前 credential API 不支持 ACL group；BinERP 的 group 字段在该模式下不会下发。
-- 2.7 会持有 credential/network secret；该服务应只监听管理网/回环，并通过 TLS 反向代理暴露。
+- 2.7 会持有 credential/network secret；该服务应只监听管理网/回环，并通过 TLS/私有隧道暴露。
 - 需要专用 easytier-web 服务账号；当前版本没有服务 Token，adapter 使用用户名/密码建立会话并自动重登录。
+- BinERP 网络表中的 `admin_ssh/admin_cli` 在 central 模式下不再用于签发，但仍作为旧模式的兼容字段保留。
+
+### 2.7 运行面
+
+`deploy/` 提供 `binerp-et-web.service` 和 `binerp-et-proxy.service` 模板：
+
+- `binerp-et-web`：central API 只监听 127.0.0.1:11211，网关/config-server 监听 11010。
+- `binerp-et-proxy`：在管理节点运行 2.7 core，分配 `10.14.0.1/16`，连接本地 gateway。
+- proxy 使用 API 生成的长期 credential（建议 90 天并纳入轮换）；credential 放在 600 权限的 EnvironmentFile。
+- `network_secret`、credential secret 与 SQLite 数据库都位于 2.7 控制面，必须纳入加密备份和访问控制。
+- BFF 与 2.7 API 应部署在同一管理网络；本地开发若通过 SSH 隧道访问，只把隧道用于管理 API，不进入 App profile。
 
 ## 4. macOS 安装
 

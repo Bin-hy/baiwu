@@ -1,0 +1,14 @@
+instance_name = "binerp-binhynet-proxy"
+hostname = "binhysharenet"
+ipv4 = "10.14.0.1/16"
+
+[network_identity]
+network_name = "binhynet"
+
+[[peer]]
+uri = "tcp://easytier.example.com:11010"
+
+[flags]
+enable_encryption = true
+mtu = 1360
+accept_dns = false

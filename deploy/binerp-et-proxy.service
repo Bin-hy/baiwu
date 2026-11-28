@@ -1,0 +1,17 @@
+[Unit]
+Description=BinERP EasyTier 2.7 binhynet proxy node
+After=network-online.target binerp-et-web.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+EnvironmentFile=/etc/binerp-et-proxy/credential.env
+ExecStart=/opt/binerp-et-proxy/easytier-core -c /etc/binerp-et-proxy/proxy.toml -r 127.0.0.1:15990 --no-listener --console-log-level info --file-log-level warn
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
