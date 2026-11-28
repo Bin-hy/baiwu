@@ -8,10 +8,10 @@
 - 网络注册表与 IP 池管理
 - 设备自动注册、P-256 设备签名、按设备签发/轮换/撤销 EasyTier credential
 - 单二进制内嵌 Vue 管理端
-- macOS SwiftUI 菜单栏客户端 + root Helper（utun、Ed25519 profile 验签、Split Tunnel）
+- macOS 原生 ERP 式主窗口 + 菜单栏快捷入口 + root Helper（utun、Ed25519 profile 验签、Split Tunnel）
 - 审计、敏感值脱敏、SQLite 持久化
 
-尚未包含：Windows/移动客户端、Network Extension、HA/多实例、管理员 CRUD、自动更新、Developer ID 公证。
+尚未包含：Windows/移动客户端、Network Extension、ERP 业务模块、HA/多实例、管理员 CRUD、自动更新、Developer ID 公证。
 
 ## 目录
 
@@ -150,8 +150,10 @@ sudo ./mac/install-helper.sh \
 
 Apple Silicon 与 Intel 的 App/Helper 均为 universal 构建；`easytier-core` 需要自行提供对应架构版本。
 
-4. 打开 App，在“设置”中确认服务地址，点击“登录公司账号”，完成浏览器 OIDC 登录。
-5. 登录成功后自动注册设备并连接。菜单栏显示当前网络与虚拟 IP。
+4. 打开 App，主窗口显示登录页；可先修改服务地址，再点击“登录公司账号”。
+5. OIDC 使用 macOS 系统应用内授权面板，不切换到外部浏览器。
+6. 登录成功后自动注册设备并进入 ERP 工作台；菜单栏保留连接/断开快捷入口。
+7. 主窗口侧边栏包含首页、设备、账号、设置。关闭窗口不会退出 App，Dock 或菜单栏可重新打开。
 
 卸载：
 
@@ -169,6 +171,8 @@ sudo ./mac/uninstall-helper.sh
 - 路由：只导入 EasyTier 网络路由，不接管默认路由，不修改系统 DNS。
 - 管理员禁用、撤销、切换网络、清空 credential 或修改 IP 后，客户端在下一次 10 秒状态轮询时停止隧道并提示，不自动重连。
 - Helper 仅允许控制台登录用户、root 与 admin 组本地用户连接，socket 为 `root:staff 660`。
+- 主窗口支持原生全屏、窗口缩放和单窗口模式；设置页内嵌在主窗口中。
+- ad-hoc 重新构建后，macOS 可能要求重新授权 Keychain 中的会话/设备密钥。
 
 ## 5. 部署
 

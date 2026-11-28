@@ -14,7 +14,11 @@ mkdir -p "$BUILD/arm64" "$BUILD/x86_64" "$APP/Contents/MacOS" "$APP/Contents/Res
 
 cp "$APP_SRC/Info.plist" "$APP/Contents/Info.plist"
 
-SWIFT_SOURCES=("$APP_SRC/Sources/"*.swift)
+SWIFT_SOURCES=()
+while IFS= read -r -d '' source; do
+  SWIFT_SOURCES+=("$source")
+done < <(find "$APP_SRC/Sources" -name '*.swift' -print0)
+
 for arch in arm64 x86_64; do
   swiftc \
     -O \
@@ -27,7 +31,8 @@ for arch in arm64 x86_64; do
     -framework AppKit \
     -framework Combine \
     -framework Network \
-    -framework Security
+    -framework Security \
+    -framework AuthenticationServices
 done
 lipo -create -output "$APP/Contents/MacOS/BinERP" "$BUILD/arm64/BinERP" "$BUILD/x86_64/BinERP"
 chmod +x "$APP/Contents/MacOS/BinERP"

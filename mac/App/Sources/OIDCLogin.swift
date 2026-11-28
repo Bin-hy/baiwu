@@ -1,4 +1,5 @@
 import AppKit
+import AuthenticationServices
 import Foundation
 import Network
 
@@ -12,16 +13,25 @@ enum OIDCError: LocalizedError {
     }
 }
 
-final class OIDCLogin {
+final class OIDCLogin: NSObject, ASWebAuthenticationPresentationContextProviding {
     private let baseURL: String
+    private let presentationAnchor: () -> NSWindow?
     private let completion: (Result<AuthSession, Error>) -> Void
+
     private var listener: NWListener?
+    private var authSession: ASWebAuthenticationSession?
+    private var anchorWindow: NSWindow?
     private var expectedState: String?
     private var completed = false
     private var timeout: DispatchWorkItem?
 
-    init(baseURL: String, completion: @escaping (Result<AuthSession, Error>) -> Void) {
+    init(
+        baseURL: String,
+        presentationAnchor: @escaping () -> NSWindow?,
+        completion: @escaping (Result<AuthSession, Error>) -> Void
+    ) {
         self.baseURL = baseURL
+        self.presentationAnchor = presentationAnchor
         self.completion = completion
     }
 
@@ -58,7 +68,16 @@ final class OIDCLogin {
         }.resume()
     }
 
+    func cancel() {
+        finish(.failure(OIDCError.message("已取消登录")))
+    }
+
     private func beginListener(authorizeURL: URL, state: String) {
+        guard let anchor = presentationAnchor() ?? NSApp.keyWindow ?? NSApp.windows.first else {
+            finish(.failure(OIDCError.message("请先打开 BinERP 主窗口后重试")))
+            return
+        }
+        anchorWindow = anchor
         expectedState = state
         do {
             let parameters = NWParameters.tcp
@@ -66,16 +85,11 @@ final class OIDCLogin {
             parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: 53682)
             let listener = try NWListener(using: parameters)
             self.listener = listener
-            listener.stateUpdateHandler = { [weak self] state in
+            listener.stateUpdateHandler = { [weak self] listenerState in
                 guard let self else { return }
-                switch state {
+                switch listenerState {
                 case .ready:
-                    let work = DispatchWorkItem { [weak self] in
-                        self?.finish(.failure(OIDCError.message("登录超时，请重试")))
-                    }
-                    self.timeout = work
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 300, execute: work)
-                    NSWorkspace.shared.open(authorizeURL)
+                    self.startAuthorization(authorizeURL: authorizeURL)
                 case .failed(let error):
                     self.finish(.failure(OIDCError.message("本地回调端口 53682 启动失败：\(error.localizedDescription)")))
                 default:
@@ -89,6 +103,42 @@ final class OIDCLogin {
         } catch {
             finish(.failure(OIDCError.message("无法监听 127.0.0.1:53682：\(error.localizedDescription)")))
         }
+    }
+
+    private func startAuthorization(authorizeURL: URL) {
+        let work = DispatchWorkItem { [weak self] in
+            self?.finish(.failure(OIDCError.message("登录超时，请重试")))
+        }
+        timeout = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 300, execute: work)
+
+        let session = ASWebAuthenticationSession(
+            url: authorizeURL,
+            callbackURLScheme: nil
+        ) { [weak self] _, error in
+            guard let self, !self.completed else { return }
+            if let authError = error as? ASWebAuthenticationSessionError,
+               authError.code == .canceledLogin {
+                self.finish(.failure(OIDCError.message("已取消登录")))
+                return
+            }
+            if let error {
+                self.finish(.failure(OIDCError.message("登录窗口失败：\(error.localizedDescription)")))
+                return
+            }
+            self.finish(.failure(OIDCError.message("登录回调未完成，请重试")))
+        }
+        session.presentationContextProvider = self
+        session.prefersEphemeralWebBrowserSession = false
+        guard session.start() else {
+            finish(.failure(OIDCError.message("系统登录窗口无法启动，请重试")))
+            return
+        }
+        authSession = session
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        anchorWindow ?? NSApp.keyWindow ?? NSApp.windows.first ?? NSWindow()
     }
 
     private func handle(_ connection: NWConnection) {
@@ -183,7 +233,7 @@ final class OIDCLogin {
                 email: user["email"] as? String ?? ""
             )
             DispatchQueue.main.async {
-                self.respond(connection, status: "200 OK", body: "登录成功，可以关闭此页面并返回 BinERP。")
+                self.respond(connection, status: "200 OK", body: "登录成功，正在返回 BinERP…")
                 self.finish(.success(session))
             }
         }.resume()
@@ -201,8 +251,11 @@ final class OIDCLogin {
         guard !completed else { return }
         completed = true
         timeout?.cancel()
+        timeout = nil
         listener?.cancel()
         listener = nil
+        authSession?.cancel()
+        authSession = nil
         completion(result)
     }
 }

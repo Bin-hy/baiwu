@@ -2,20 +2,56 @@ import AppKit
 import Combine
 import Foundation
 
+enum ConnectionState {
+    case signedOut
+    case helperMissing
+    case disabled
+    case revoked
+    case connecting
+    case syncing
+    case connected
+    case disconnected
+
+    var title: String {
+        switch self {
+        case .signedOut: return "未登录"
+        case .helperMissing: return "Helper 未安装"
+        case .disabled: return "设备已禁用"
+        case .revoked: return "设备已撤销"
+        case .connecting: return "正在连接"
+        case .syncing: return "正在同步路由"
+        case .connected: return "已连接"
+        case .disconnected: return "未连接"
+        }
+    }
+}
+
 @MainActor
 final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
     @Published var running = false
     @Published var ready = false
     @Published var busy = false
-    @Published var message = "正在检查…"
+    @Published var message = ""
     @Published var loggedIn = false
+    @Published var sessionPhase: SessionPhase = .signedOut
     @Published var userName = ""
+    @Published var email = ""
     @Published var virtualIP = ""
     @Published var networkName = ""
     @Published var deviceStatus = "active"
     @Published var controlNotice = ""
     @Published var helperInstalled = false
+    @Published var helperVersion: String?
     @Published var serverURL: String
+    @Published var deviceName: String
+    @Published var loginError: String?
+    @Published var credentialID: String?
+    @Published var credentialExpiresAt: Int64?
+    @Published var lastSeenAt: Int64?
+    @Published var lastNetworkID: String?
+    @Published var requestedSection: AppSection?
 
     private var token: String?
     private var identity: DeviceIdentity?
@@ -24,21 +60,26 @@ final class AppModel: ObservableObject {
     private var timer: Timer?
     private var tick = 0
     private var statusCheckInFlight = false
-    private var lastNetworkID = ""
-    private var lastIPv4 = ""
-    private var lastCredentialID = ""
+    private var comparisonNetworkID = ""
+    private var comparisonIPv4 = ""
+    private var comparisonCredentialID = ""
 
     private static let serverKey = "binerp.server.url"
     private static let tokenAccount = "session-token"
     private static let usernameAccount = "username"
+    private static let emailAccount = "email"
 
     init() {
         let saved = UserDefaults.standard.string(forKey: Self.serverKey) ?? "http://127.0.0.1:8080"
         serverURL = saved
         api = APIClient(baseURL: saved)
+        deviceName = Host.current().localizedName ?? "Mac"
         token = Keychain.string(account: Self.tokenAccount)
         loggedIn = token != nil
+        sessionPhase = token == nil ? .signedOut : .restoring
         userName = Keychain.string(account: Self.usernameAccount) ?? ""
+        email = Keychain.string(account: Self.emailAccount) ?? ""
+        message = token == nil ? "请使用公司账号登录" : "正在恢复会话…"
         do {
             identity = try DeviceIdentity.loadOrCreate()
         } catch {
@@ -56,17 +97,52 @@ final class AppModel: ObservableObject {
         timer?.invalidate()
     }
 
-    var statusText: String {
-        if !helperInstalled { return "未安装 Helper" }
-        if !controlNotice.isEmpty { return controlNotice }
-        if deviceStatus == "disabled" { return "设备已被管理员禁用" }
-        if deviceStatus == "revoked" { return "设备已被撤销" }
-        if busy { return "正在连接…" }
-        if running && ready {
-            return virtualIP.isEmpty ? "已连接" : "已连接 · \(virtualIP)"
+    var connectionState: ConnectionState {
+        if sessionPhase != .signedIn {
+            return .signedOut
         }
-        if running { return "正在同步路由…" }
-        return "未连接"
+        if deviceStatus == "disabled" {
+            return .disabled
+        }
+        if deviceStatus == "revoked" {
+            return .revoked
+        }
+        if !helperInstalled {
+            return .helperMissing
+        }
+        if busy {
+            return .connecting
+        }
+        if running && ready {
+            return .connected
+        }
+        if running {
+            return .syncing
+        }
+        return .disconnected
+    }
+
+    var statusText: String {
+        if let notice = primaryNotice {
+            return notice
+        }
+        if connectionState == .connected && !virtualIP.isEmpty {
+            return "已连接 · \(virtualIP)"
+        }
+        return connectionState.title
+    }
+
+    var primaryNotice: String? {
+        if !controlNotice.isEmpty {
+            return controlNotice
+        }
+        if deviceStatus == "disabled" {
+            return "设备已被管理员禁用"
+        }
+        if deviceStatus == "revoked" {
+            return "设备已被撤销"
+        }
+        return nil
     }
 
     var accountText: String {
@@ -78,6 +154,24 @@ final class AppModel: ObservableObject {
         if networkName.isEmpty && virtualIP.isEmpty { return "" }
         let network = networkName.isEmpty ? "未分配网络" : networkName
         return virtualIP.isEmpty ? network : "\(network) · \(virtualIP)"
+    }
+
+    var networkDisplayName: String {
+        if !networkName.isEmpty {
+            return networkName
+        }
+        if let lastNetworkID, !lastNetworkID.isEmpty {
+            return String(lastNetworkID.prefix(12))
+        }
+        return "未分配"
+    }
+
+    var sessionEmail: String {
+        email.isEmpty ? "未知" : email
+    }
+
+    var deviceIDDisplay: String {
+        identity?.deviceID ?? "—"
     }
 
     private func tickTimer() async {
@@ -96,10 +190,15 @@ final class AppModel: ObservableObject {
 
     private func bootstrap() async {
         await refreshHelper(publishMessage: false)
-        if loggedIn {
-            await checkDeviceStatus(force: true)
-        } else {
+        guard loggedIn else {
+            sessionPhase = .signedOut
             message = "请使用公司账号登录"
+            return
+        }
+        await checkDeviceStatus(force: true)
+        sessionPhase = loggedIn ? .signedIn : .signedOut
+        if message == "正在恢复会话…" {
+            message = helperInstalled ? "未连接" : "未安装 BinERP Helper"
         }
     }
 
@@ -109,9 +208,14 @@ final class AppModel: ObservableObject {
             message = "服务地址无效"
             return
         }
+        MainWindowBridge.shared.show()
+        loginError = nil
         busy = true
-        message = "正在打开登录页…"
-        loginFlow = OIDCLogin(baseURL: serverURL) { [weak self] result in
+        message = "正在打开公司登录…"
+        loginFlow = OIDCLogin(
+            baseURL: serverURL,
+            presentationAnchor: { MainWindowBridge.shared.currentPresentationAnchor() }
+        ) { [weak self] result in
             Task { @MainActor in
                 await self?.finishLogin(result)
             }
@@ -126,8 +230,17 @@ final class AppModel: ObservableObject {
             token = session.token
             try? Keychain.setString(session.token, account: Self.tokenAccount)
             try? Keychain.setString(session.username, account: Self.usernameAccount)
+            if session.email.isEmpty {
+                Keychain.delete(account: Self.emailAccount)
+            } else {
+                try? Keychain.setString(session.email, account: Self.emailAccount)
+            }
             userName = session.username
+            email = session.email
             loggedIn = true
+            sessionPhase = .signedIn
+            loginError = nil
+            requestedSection = .home
             deviceStatus = "active"
             controlNotice = ""
             busy = false
@@ -135,6 +248,7 @@ final class AppModel: ObservableObject {
             await registerAndConnect()
         case .failure(let error):
             busy = false
+            loginError = error.localizedDescription
             message = error.localizedDescription
         }
     }
@@ -148,7 +262,13 @@ final class AppModel: ObservableObject {
         do {
             let name = Host.current().localizedName ?? "Mac"
             try await api.register(token: token, identity: identity, deviceName: name)
-            await connectInternal(token: token, identity: identity)
+            if HelperClient.isInstalled {
+                await connectInternal(token: token, identity: identity)
+            } else {
+                busy = false
+                await refreshHelper(publishMessage: false)
+                message = "登录成功；安装 Helper 后即可连接"
+            }
         } catch {
             busy = false
             handle(error: error)
@@ -185,6 +305,9 @@ final class AppModel: ObservableObject {
             running = response.running
             ready = response.ready
             helperInstalled = true
+            if let version = response.version {
+                helperVersion = version
+            }
             if response.ready {
                 controlNotice = ""
                 message = "已连接"
@@ -219,6 +342,7 @@ final class AppModel: ObservableObject {
                 await api.logout(token: token)
             }
             clearLocalSession()
+            loginError = nil
             busy = false
             message = "已退出登录"
         }
@@ -238,8 +362,9 @@ final class AppModel: ObservableObject {
         api = APIClient(baseURL: trimmed)
         if loggedIn {
             clearLocalSession()
+            loginError = "服务地址已更新，请重新登录"
             Task { await stopTunnel() }
-            message = "服务地址已更新，请重新登录"
+            message = loginError ?? "服务地址已更新，请重新登录"
         }
         return nil
     }
@@ -250,8 +375,17 @@ final class AppModel: ObservableObject {
         defer { statusCheckInFlight = false }
         do {
             let status = try await api.fetchStatus(token: token, identity: identity)
-            let previous = deviceStatus
+            let previousStatus = deviceStatus
+            let previousNetworkID = comparisonNetworkID
+            let previousIPv4 = comparisonIPv4
+            let previousCredentialID = comparisonCredentialID
+
             deviceStatus = status.status
+            lastNetworkID = status.networkID
+            credentialID = status.credentialID
+            credentialExpiresAt = status.credentialExpiresAt
+            lastSeenAt = status.lastSeenAt
+
             if status.status != "active" {
                 controlNotice = status.status == "disabled" ? "设备已被管理员禁用" : "设备已被撤销"
                 await stopTunnel()
@@ -259,22 +393,22 @@ final class AppModel: ObservableObject {
                 return
             }
             if running {
-                let networkChanged = !lastNetworkID.isEmpty && (status.networkID ?? "") != lastNetworkID
-                let ipChanged = !lastIPv4.isEmpty && (status.ipv4 ?? "") != lastIPv4
+                let networkChanged = !previousNetworkID.isEmpty && (status.networkID ?? "") != previousNetworkID
+                let ipChanged = !previousIPv4.isEmpty && (status.ipv4 ?? "") != previousIPv4
                 let credentialMissing = (status.credentialID ?? "").isEmpty
-                let credentialChanged = !lastCredentialID.isEmpty && (status.credentialID ?? "") != lastCredentialID
+                let credentialChanged = !previousCredentialID.isEmpty && (status.credentialID ?? "") != previousCredentialID
                 if credentialMissing || credentialChanged || networkChanged || ipChanged {
                     await stopTunnel()
                     controlNotice = "网络或凭证已变更，请重新连接"
                     message = controlNotice
                 }
-            } else if previous != "active" && !force {
+            } else if previousStatus != "active" && !force {
                 controlNotice = "设备已恢复，可重新连接"
                 message = controlNotice
             }
-            lastNetworkID = status.networkID ?? ""
-            lastIPv4 = status.ipv4 ?? ""
-            lastCredentialID = status.credentialID ?? ""
+            comparisonNetworkID = status.networkID ?? ""
+            comparisonIPv4 = status.ipv4 ?? ""
+            comparisonCredentialID = status.credentialID ?? ""
         } catch let error as APIError {
             handleStatusError(error)
         } catch {
@@ -286,8 +420,9 @@ final class AppModel: ObservableObject {
         switch error.code {
         case "unauthorized":
             clearLocalSession()
+            loginError = "登录已过期，请重新登录"
             Task { await stopTunnel() }
-            message = "登录已过期，请重新登录"
+            message = loginError ?? "登录已过期，请重新登录"
         case "device_disabled":
             deviceStatus = "disabled"
             controlNotice = "设备已被管理员禁用"
@@ -299,6 +434,11 @@ final class AppModel: ObservableObject {
         case "user_disabled":
             controlNotice = "账号已被管理员禁用"
             Task { await stopTunnel() }
+        case "device_forbidden":
+            clearLocalSession()
+            loginError = "设备身份已变更，请重新登录"
+            Task { await stopTunnel() }
+            message = loginError ?? "设备身份已变更，请重新登录"
         default:
             break
         }
@@ -308,6 +448,7 @@ final class AppModel: ObservableObject {
         do {
             let response = try await HelperClient.status()
             helperInstalled = true
+            helperVersion = response.version
             running = response.running
             ready = response.ready
             if response.running && response.ready && deviceStatus == "active" {
@@ -322,6 +463,9 @@ final class AppModel: ObservableObject {
             }
         } catch HelperError.socket {
             helperInstalled = false
+            helperVersion = nil
+            running = false
+            ready = false
             if publishMessage && !busy {
                 message = "未安装 BinERP Helper"
             }
@@ -345,6 +489,11 @@ final class AppModel: ObservableObject {
         if let apiError = error as? APIError {
             if apiError.code == "unauthorized" {
                 clearLocalSession()
+                loginError = "登录已过期，请重新登录"
+            }
+            if apiError.code == "device_forbidden" {
+                clearLocalSession()
+                loginError = "设备身份已变更，请重新登录"
             }
             message = apiError.localizedDescription
         } else {
@@ -355,11 +504,24 @@ final class AppModel: ObservableObject {
     private func clearLocalSession() {
         token = nil
         loggedIn = false
+        sessionPhase = .signedOut
         userName = ""
+        email = ""
         deviceStatus = "active"
         controlNotice = ""
+        networkName = ""
+        virtualIP = ""
+        credentialID = nil
+        credentialExpiresAt = nil
+        lastSeenAt = nil
+        lastNetworkID = nil
+        requestedSection = nil
+        comparisonNetworkID = ""
+        comparisonIPv4 = ""
+        comparisonCredentialID = ""
         Keychain.delete(account: Self.tokenAccount)
         Keychain.delete(account: Self.usernameAccount)
+        Keychain.delete(account: Self.emailAccount)
     }
 
     private func validServerURL(_ value: String) -> Bool {
