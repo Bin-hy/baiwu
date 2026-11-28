@@ -26,6 +26,8 @@ import (
 
 const protocolVersion = 1
 const helperVersion = "0.1.0"
+const localListenerPort = 13020
+const localRPCPortal = "127.0.0.1:15889"
 
 type request struct {
 	Protocol  int    `json:"protocol"`
@@ -125,7 +127,7 @@ func (m *manager) startCore(configPath string) response {
 
 	cmd := exec.Command(m.core,
 		"-c", configPath,
-		"-r", "127.0.0.1:15888",
+		"-r", localRPCPortal,
 		"--console-log-level", "warn",
 		"--file-log-level", "warn",
 	)
@@ -255,7 +257,7 @@ func (m *manager) writeProfileConfig(p profile) error {
 	fmt.Fprintf(&b, "instance_name = \"binerp-vpn\"\n")
 	fmt.Fprintf(&b, "hostname = %q\n", safeHostname(p.DeviceID))
 	fmt.Fprintf(&b, "ipv4 = %q\n", p.IPv4)
-	b.WriteString("listeners = [\"tcp://127.0.0.1:13010\", \"udp://127.0.0.1:13010\"]\n\n")
+	fmt.Fprintf(&b, "listeners = [\"tcp://127.0.0.1:%d\", \"udp://127.0.0.1:%d\"]\n\n", localListenerPort, localListenerPort)
 	b.WriteString("[network_identity]\n")
 	fmt.Fprintf(&b, "network_name = %q\n\n", p.NetworkName)
 	for _, peer := range p.PeerURLs {
