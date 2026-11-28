@@ -19,6 +19,13 @@ struct MenuContent: View {
             MainWindowBridge.shared.show()
         }
 
+        if let update = model.updateInfo {
+            Button("发现新版本 v\(update.version)…") {
+                model.requestedSection = .home
+                MainWindowBridge.shared.show()
+            }
+        }
+
         Button("登录公司账号…") {
             MainWindowBridge.shared.show()
         }

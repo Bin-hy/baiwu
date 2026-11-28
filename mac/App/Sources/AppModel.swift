@@ -2,6 +2,11 @@ import AppKit
 import Combine
 import Foundation
 
+struct TrustMismatch: Equatable {
+    let origin: String
+    let message: String
+}
+
 enum ConnectionState {
     case signedOut
     case helperMissing
@@ -44,6 +49,7 @@ final class AppModel: ObservableObject {
     @Published var controlNotice = ""
     @Published var helperInstalled = false
     @Published var helperVersion: String?
+    @Published var trustMismatch: TrustMismatch?
     @Published var serverURL: String
     @Published var deviceName: String
     @Published var loginError: String?
@@ -52,6 +58,10 @@ final class AppModel: ObservableObject {
     @Published var lastSeenAt: Int64?
     @Published var lastNetworkID: String?
     @Published var requestedSection: AppSection?
+    @Published var updateInfo: UpdateInfo?
+    @Published var updateError: String?
+    @Published var checkingUpdate = false
+    @Published var downloadingUpdate = false
 
     private var token: String?
     private var identity: DeviceIdentity?
@@ -60,6 +70,7 @@ final class AppModel: ObservableObject {
     private var timer: Timer?
     private var tick = 0
     private var statusCheckInFlight = false
+    private var updateCheckInFlight = false
     private var comparisonNetworkID = ""
     private var comparisonIPv4 = ""
     private var comparisonCredentialID = ""
@@ -68,9 +79,13 @@ final class AppModel: ObservableObject {
     private static let tokenAccount = "session-token"
     private static let usernameAccount = "username"
     private static let emailAccount = "email"
+    private static let updateCheckKey = "binerp.update.lastCheckAt"
+    private static let skippedUpdateKey = "binerp.update.skippedVersion"
 
     init() {
-        let saved = UserDefaults.standard.string(forKey: Self.serverKey) ?? "http://127.0.0.1:8080"
+        let override = UserDefaults.standard.string(forKey: Self.serverKey)?
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let saved = (override?.isEmpty == false ? override! : AppConfig.defaultBaseURL)
         serverURL = saved
         api = APIClient(baseURL: saved)
         deviceName = Host.current().localizedName ?? "Mac"
@@ -86,6 +101,7 @@ final class AppModel: ObservableObject {
             message = error.localizedDescription
         }
         Task { await bootstrap() }
+        Task { await checkForUpdates() }
         timer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 await self?.tickTimer()
@@ -149,6 +165,10 @@ final class AppModel: ObservableObject {
         loggedIn ? userName : "未登录公司账号"
     }
 
+    var usingDefaultServer: Bool {
+        AppConfig.isDefaultServer(serverURL)
+    }
+
     var connectionDetail: String {
         guard loggedIn else { return "" }
         if networkName.isEmpty && virtualIP.isEmpty { return "" }
@@ -179,8 +199,86 @@ final class AppModel: ObservableObject {
         if tick % 5 == 0 {
             await checkDeviceStatus()
         }
+        if tick % 1800 == 0 {
+            await checkForUpdates()
+        }
         guard !busy else { return }
         await refreshHelper(publishMessage: true)
+    }
+
+    func checkForUpdates(force: Bool = false) async {
+        guard !updateCheckInFlight else { return }
+        if !force,
+           let last = UserDefaults.standard.object(forKey: Self.updateCheckKey) as? Date,
+           Date().timeIntervalSince(last) < 24 * 60 * 60 {
+            return
+        }
+        updateCheckInFlight = true
+        checkingUpdate = true
+        defer {
+            updateCheckInFlight = false
+            checkingUpdate = false
+        }
+        UserDefaults.standard.set(Date(), forKey: Self.updateCheckKey)
+
+        let runtime = await UpdateService.fetchClientConfig(baseURL: serverURL)
+        let feed = runtime?.updateFeed?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallback = AppConfig.updateFeed
+        let effectiveFeed = (feed?.isEmpty == false ? feed! : fallback)
+        guard !effectiveFeed.isEmpty else {
+            updateInfo = nil
+            return
+        }
+        let asset = runtime?.updateAssetName?.isEmpty == false
+            ? runtime!.updateAssetName!
+            : AppConfig.updateAssetName
+        guard let latest = await UpdateService.checkLatest(feed: effectiveFeed, assetName: asset),
+              UpdateService.isNewer(latest.version, than: AppConfig.version) else {
+            updateInfo = nil
+            return
+        }
+        if UserDefaults.standard.string(forKey: Self.skippedUpdateKey) == latest.version {
+            updateInfo = nil
+            return
+        }
+        updateInfo = latest
+        updateError = nil
+    }
+
+    func skipUpdate() {
+        guard let version = updateInfo?.version else { return }
+        UserDefaults.standard.set(version, forKey: Self.skippedUpdateKey)
+        updateInfo = nil
+        updateError = nil
+    }
+
+    func downloadUpdate() {
+        guard let info = updateInfo, !downloadingUpdate else { return }
+        downloadingUpdate = true
+        updateError = nil
+        message = "正在下载更新…"
+        Task {
+            do {
+                let (temporary, response) = try await URLSession.shared.download(from: info.downloadURL)
+                guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                    throw OIDCError.message("下载更新失败（HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)）")
+                }
+                let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+                    ?? FileManager.default.temporaryDirectory
+                var destination = downloads.appendingPathComponent("BinERP-\(info.version).pkg")
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    destination = downloads.appendingPathComponent("BinERP-\(info.version)-\(UUID().uuidString.prefix(8)).pkg")
+                }
+                try FileManager.default.moveItem(at: temporary, to: destination)
+                downloadingUpdate = false
+                message = "更新已下载，正在打开安装程序…"
+                NSWorkspace.shared.open(destination)
+            } catch {
+                downloadingUpdate = false
+                updateError = error.localizedDescription
+                message = updateError ?? "下载更新失败"
+            }
+        }
     }
 
     func refreshNow() async {
@@ -240,6 +338,7 @@ final class AppModel: ObservableObject {
             loggedIn = true
             sessionPhase = .signedIn
             loginError = nil
+            trustMismatch = nil
             requestedSection = .home
             deviceStatus = "active"
             controlNotice = ""
@@ -296,12 +395,26 @@ final class AppModel: ObservableObject {
         message = "正在获取连接配置…"
         do {
             let envelope = try await api.fetchProfile(token: token, identity: identity)
+            let profilePublicKey = try await api.fetchProfilePublicKey()
             if let summary = api.decodeProfile(envelope) {
                 networkName = summary.networkName
                 virtualIP = summary.ipv4.split(separator: "/").first.map(String.init) ?? summary.ipv4
             }
             message = "正在建立隧道…"
-            let response = try await HelperClient.connect(profile: envelope.profile, signature: envelope.signature)
+            let response = try await HelperClient.connect(
+                profile: envelope.profile,
+                signature: envelope.signature,
+                backendOrigin: serverURL,
+                profilePublicKey: profilePublicKey
+            )
+            if response.code == "profile_trust_mismatch" {
+                let origin = serverURL
+                trustMismatch = TrustMismatch(origin: origin, message: "当前后端的 profile 公钥与 Helper 已信任的公钥不一致。确认信任新后端后才能连接。")
+                message = trustMismatch?.message ?? ""
+                busy = false
+                return
+            }
+            trustMismatch = nil
             running = response.running
             ready = response.ready
             helperInstalled = true
@@ -349,8 +462,13 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func updateServerURL(_ value: String) -> String? {
+    func requiresServerConfirmation(_ value: String) -> Bool {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return trimmed != serverURL && validServerURL(trimmed)
+    }
+
+    func updateServerURL(_ value: String) -> String? {        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard validServerURL(trimmed) else {
             return "请输入有效的 http(s) 服务地址"
@@ -358,16 +476,65 @@ final class AppModel: ObservableObject {
         if trimmed == serverURL {
             return nil
         }
-        UserDefaults.standard.set(trimmed, forKey: Self.serverKey)
+        if AppConfig.isDefaultServer(trimmed) {
+            UserDefaults.standard.removeObject(forKey: Self.serverKey)
+        } else {
+            UserDefaults.standard.set(trimmed, forKey: Self.serverKey)
+        }
         serverURL = trimmed
         api = APIClient(baseURL: trimmed)
+        trustMismatch = nil
+        updateInfo = nil
+        updateError = nil
+        UserDefaults.standard.removeObject(forKey: Self.updateCheckKey)
+        Task { await checkForUpdates(force: true) }
         if loggedIn {
             clearLocalSession()
-            loginError = "服务地址已更新，请重新登录"
+            loginError = "后端已切换，请重新登录"
             Task { await stopTunnel() }
-            message = loginError ?? "服务地址已更新，请重新登录"
+            message = loginError ?? "后端已切换，请重新登录"
         }
         return nil
+    }
+
+    func trustCurrentBackend() {
+        guard let mismatch = trustMismatch, !busy else { return }
+        busy = true
+        message = "正在更新后端信任…"
+        Task {
+            do {
+                let response = try await HelperClient.resetTrust(backendOrigin: mismatch.origin)
+                guard response.ok else {
+                    busy = false
+                    message = response.error ?? "无法更新后端信任"
+                    return
+                }
+                trustMismatch = nil
+                busy = false
+                connect()
+            } catch {
+                busy = false
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    func resetServerURL() {
+        guard !usingDefaultServer else { return }
+        UserDefaults.standard.removeObject(forKey: Self.serverKey)
+        serverURL = AppConfig.defaultBaseURL
+        api = APIClient(baseURL: serverURL)
+        trustMismatch = nil
+        updateInfo = nil
+        updateError = nil
+        UserDefaults.standard.removeObject(forKey: Self.updateCheckKey)
+        Task { await checkForUpdates(force: true) }
+        if loggedIn {
+            clearLocalSession()
+            loginError = "已恢复默认后端，请重新登录"
+            Task { await stopTunnel() }
+            message = loginError ?? "已恢复默认后端，请重新登录"
+        }
     }
 
     private func checkDeviceStatus(force: Bool = false) async {
@@ -523,6 +690,7 @@ final class AppModel: ObservableObject {
         lastSeenAt = nil
         lastNetworkID = nil
         requestedSection = nil
+        trustMismatch = nil
         comparisonNetworkID = ""
         comparisonIPv4 = ""
         comparisonCredentialID = ""
@@ -533,9 +701,14 @@ final class AppModel: ObservableObject {
 
     private func validServerURL(_ value: String) -> Bool {
         guard let url = URL(string: value), let scheme = url.scheme?.lowercased(),
-              scheme == "http" || scheme == "https", url.host != nil else {
+              let host = url.host, !host.isEmpty else {
             return false
         }
-        return true
+        if scheme == "https" {
+            return true
+        }
+        guard scheme == "http" else { return false }
+        let loopback = host == "localhost" || host == "127.0.0.1" || host == "::1"
+        return loopback
     }
 }

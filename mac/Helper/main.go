@@ -24,16 +24,18 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-const protocolVersion = 1
+const protocolVersion = 2
 const helperVersion = "0.1.0"
 const localListenerPort = 13020
 const localRPCPortal = "127.0.0.1:15889"
 
 type request struct {
-	Protocol  int    `json:"protocol"`
-	Cmd       string `json:"cmd"`
-	Profile   string `json:"profile,omitempty"`
-	Signature string `json:"signature,omitempty"`
+	Protocol         int    `json:"protocol"`
+	Cmd              string `json:"cmd"`
+	BackendOrigin    string `json:"backend_origin,omitempty"`
+	ProfilePublicKey string `json:"profile_public_key,omitempty"`
+	Profile          string `json:"profile,omitempty"`
+	Signature        string `json:"signature,omitempty"`
 }
 
 type profile struct {
@@ -55,6 +57,7 @@ type response struct {
 	PID      int    `json:"pid,omitempty"`
 	Protocol int    `json:"protocol"`
 	Version  string `json:"version"`
+	Code     string `json:"code,omitempty"`
 	Error    string `json:"error,omitempty"`
 }
 
@@ -68,6 +71,7 @@ type manager struct {
 	readyIP    string
 	readyAddr  string
 	pubKey     ed25519.PublicKey
+	trust      *trustStore
 	credential string
 }
 
@@ -281,29 +285,59 @@ func (m *manager) writeProfileConfig(p profile) error {
 }
 
 func (m *manager) connect(req request) response {
-	if req.Protocol != protocolVersion {
-		return response{OK: false, Error: "客户端与 Helper 协议版本不兼容"}
+	if req.Protocol != 1 && req.Protocol != protocolVersion {
+		return response{OK: false, Code: "protocol_mismatch", Error: "客户端与 Helper 协议版本不兼容"}
 	}
-	if len(m.pubKey) != ed25519.PublicKeySize {
-		return response{OK: false, Error: "profile 公钥未配置"}
+	var verifyKey ed25519.PublicKey
+	var pinOrigin, pinKey string
+	if req.Protocol == protocolVersion {
+		if m.trust == nil {
+			return response{OK: false, Code: "trust_store_unavailable", Error: "profile 信任库不可用"}
+		}
+		origin, err := normalizeBackendOrigin(req.BackendOrigin)
+		if err != nil {
+			return response{OK: false, Code: "invalid_backend_origin", Error: err.Error()}
+		}
+		key, canonical, err := decodeProfilePublicKey(req.ProfilePublicKey)
+		if err != nil {
+			return response{OK: false, Code: "invalid_profile_key", Error: err.Error()}
+		}
+		if entry, ok := m.trust.lookup(origin); ok {
+			if entry.ProfilePublicKey != canonical {
+				return response{OK: false, Code: "profile_trust_mismatch", Error: "后端 profile 公钥与已 pin 的不一致"}
+			}
+		} else {
+			pinOrigin, pinKey = origin, canonical
+		}
+		verifyKey = key
+	} else {
+		if len(m.pubKey) != ed25519.PublicKeySize {
+			return response{OK: false, Code: "profile_key_unavailable", Error: "profile 公钥未配置"}
+		}
+		verifyKey = m.pubKey
 	}
 	raw, err := base64.StdEncoding.DecodeString(req.Profile)
 	if err != nil {
-		return response{OK: false, Error: "profile 编码无效"}
+		return response{OK: false, Code: "invalid_profile", Error: "profile 编码无效"}
 	}
 	sig, err := base64.StdEncoding.DecodeString(req.Signature)
 	if err != nil {
-		return response{OK: false, Error: "profile 签名编码无效"}
+		return response{OK: false, Code: "invalid_signature", Error: "profile 签名编码无效"}
 	}
-	if !ed25519.Verify(m.pubKey, raw, sig) {
-		return response{OK: false, Error: "profile 签名校验失败"}
+	if !ed25519.Verify(verifyKey, raw, sig) {
+		return response{OK: false, Code: "invalid_profile_signature", Error: "profile 签名校验失败"}
 	}
 	var p profile
 	if err := json.Unmarshal(raw, &p); err != nil {
-		return response{OK: false, Error: "profile JSON 无效"}
+		return response{OK: false, Code: "invalid_profile", Error: "profile JSON 无效"}
 	}
 	if err := validateProfile(&p); err != nil {
-		return response{OK: false, Error: err.Error()}
+		return response{OK: false, Code: "invalid_profile", Error: err.Error()}
+	}
+	if pinOrigin != "" {
+		if err := m.trust.pin(pinOrigin, pinKey); err != nil {
+			return response{OK: false, Code: "trust_store_write_failed", Error: "无法保存 profile 信任"}
+		}
 	}
 
 	if m.running() {
@@ -365,6 +399,23 @@ func (m *manager) status() response {
 	return response{OK: true, Running: running, Ready: running && m.ready(), PID: pid}
 }
 
+func (m *manager) resetTrust(req request) response {
+	if req.Protocol != protocolVersion {
+		return response{OK: false, Code: "protocol_mismatch", Error: "客户端与 Helper 协议版本不兼容"}
+	}
+	if m.trust == nil {
+		return response{OK: false, Code: "trust_store_unavailable", Error: "profile 信任库不可用"}
+	}
+	origin, err := normalizeBackendOrigin(req.BackendOrigin)
+	if err != nil {
+		return response{OK: false, Code: "invalid_backend_origin", Error: err.Error()}
+	}
+	if _, err := m.trust.reset(origin); err != nil {
+		return response{OK: false, Code: "trust_store_write_failed", Error: "无法更新 profile 信任"}
+	}
+	return response{OK: true}
+}
+
 func (m *manager) handle(conn net.Conn) {
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(45 * time.Second))
@@ -392,6 +443,8 @@ func (m *manager) handle(conn net.Conn) {
 		resp = m.connect(req)
 	case "stop", "disconnect":
 		resp = m.stop()
+	case "reset-trust":
+		resp = m.resetTrust(req)
 	case "status", "":
 		resp = m.status()
 	default:
@@ -460,7 +513,8 @@ func main() {
 	logPath := flag.String("log", "/var/log/binerp-core.log", "core log path")
 	helperLog := flag.String("helper-log", "/var/log/binerp-helper.log", "helper log path")
 	groupName := flag.String("group", "staff", "unix socket group")
-	pubKeyPath := flag.String("pubkey", "/usr/local/etc/binerp/profile_pubkey", "ed25519 profile public key")
+	pubKeyPath := flag.String("pubkey", "/usr/local/etc/binerp/profile_pubkey", "legacy ed25519 profile public key")
+	trustPath := flag.String("trust", "/usr/local/etc/binerp/trust.json", "profile trust store path")
 	flag.Parse()
 
 	if f, err := os.OpenFile(*helperLog, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600); err == nil {
@@ -480,12 +534,19 @@ func main() {
 		log.Printf("profile public key not loaded; connect will reject profiles")
 	}
 
+	trust, err := newTrustStore(*trustPath)
+	if err != nil {
+		log.Printf("trust store unavailable: %v", err)
+		trust = nil
+	}
+
 	m := &manager{
 		core:    *corePath,
 		config:  *configPath,
 		workDir: configDir(*configPath),
 		logPath: *logPath,
 		pubKey:  pubKey,
+		trust:   trust,
 		readyIP: "",
 	}
 

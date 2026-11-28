@@ -1,0 +1,85 @@
+name: Release macOS client
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.5"
+          cache: false
+
+      - name: Prepare EasyTier core
+        env:
+          ET_VERSION: v2.7.1
+        run: |
+          set -euo pipefail
+          mkdir -p .ci/easytier-arm64 .ci/easytier-x86_64
+          curl -fsSL -o .ci/arm64.zip "https://github.com/EasyTier/EasyTier/releases/download/${ET_VERSION}/easytier-macos-aarch64-${ET_VERSION}.zip"
+          curl -fsSL -o .ci/x86_64.zip "https://github.com/EasyTier/EasyTier/releases/download/${ET_VERSION}/easytier-macos-x86_64-${ET_VERSION}.zip"
+          unzip -oq .ci/arm64.zip -d .ci/easytier-arm64
+          unzip -oq .ci/x86_64.zip -d .ci/easytier-x86_64
+          find .ci/easytier-arm64 -name easytier-core -type f -exec cp {} .ci/easytier-core-arm64 \;
+          find .ci/easytier-x86_64 -name easytier-core -type f -exec cp {} .ci/easytier-core-x86_64 \;
+          chmod +x .ci/easytier-core-arm64 .ci/easytier-core-x86_64
+
+      - name: Build package
+        env:
+          BINERP_VERSION: ${{ github.ref_name }}
+          BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
+          BINERP_UPDATE_FEED: ${{ vars.BINERP_UPDATE_FEED }}
+          BINERP_UPDATE_ASSET_NAME: BinERP-macos-universal.pkg
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          BASE_URL="${BINERP_BASE_URL:-}"
+          FEED="${BINERP_UPDATE_FEED:-}"
+          if [[ -z "$BASE_URL" ]]; then
+            echo "BINERP_BASE_URL repository variable is required" >&2
+            exit 1
+          fi
+          if [[ "$BASE_URL" != https://* ]]; then
+            echo "BINERP_BASE_URL must use https for public releases" >&2
+            exit 1
+          fi
+          if [[ -z "$FEED" ]]; then
+            FEED="https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/latest"
+          fi
+          BINERP_VERSION="$VERSION" \
+          BINERP_BASE_URL="$BASE_URL" \
+          BINERP_UPDATE_FEED="$FEED" \
+          BINERP_CORE_ARM64=".ci/easytier-core-arm64" \
+          BINERP_CORE_X86_64=".ci/easytier-core-x86_64" \
+          ./mac/Packaging/build-pkg.sh
+
+      - name: Verify artifacts
+        run: |
+          set -euo pipefail
+          lipo -info mac/build/BinERP.app/Contents/MacOS/BinERP
+          lipo -info mac/build/easytier-helper
+          pkgutil --payload-files mac/build/BinERP-macos-universal.pkg
+          test -s mac/build/BinERP-macos-universal.pkg
+          test -s mac/build/BinERP-macos-universal.pkg.sha256
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: BinERP ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: |
+            mac/build/BinERP-macos-universal.pkg
+            mac/build/BinERP-macos-universal.pkg.sha256

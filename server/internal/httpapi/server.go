@@ -70,6 +70,7 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /healthz", s.health)
+	s.mux.HandleFunc("GET /api/client/config", s.clientConfig)
 	s.mux.HandleFunc("GET /api/auth/start", s.macAuthStart)
 	s.mux.HandleFunc("POST /api/auth/callback", s.macAuthCallback)
 	s.mux.HandleFunc("POST /api/logout", s.macLogout)

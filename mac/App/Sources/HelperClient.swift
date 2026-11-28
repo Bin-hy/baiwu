@@ -8,10 +8,11 @@ struct HelperResponse: Decodable {
     let pid: Int?
     let protocolVersion: Int?
     let version: String?
+    let code: String?
     let error: String?
 
     enum CodingKeys: String, CodingKey {
-        case ok, running, ready, pid, error, version
+        case ok, running, ready, pid, error, version, code
         case protocolVersion = "protocol"
     }
 }
@@ -34,7 +35,7 @@ enum HelperError: LocalizedError {
 
 enum HelperClient {
     static let socketPath = "/var/run/binerp-helper.sock"
-    static let protocolVersion = 1
+    static let protocolVersion = 2
 
     static var isInstalled: Bool {
         FileManager.default.fileExists(atPath: socketPath)
@@ -48,17 +49,50 @@ enum HelperClient {
         try await call(command: "stop")
     }
 
-    static func connect(profile: String, signature: String) async throws -> HelperResponse {
-        try await call(command: "connect", profile: profile, signature: signature)
+    static func connect(
+        profile: String,
+        signature: String,
+        backendOrigin: String,
+        profilePublicKey: String
+    ) async throws -> HelperResponse {
+        try await call(
+            command: "connect",
+            backendOrigin: backendOrigin,
+            profilePublicKey: profilePublicKey,
+            profile: profile,
+            signature: signature
+        )
     }
 
-    static func call(command: String, profile: String? = nil, signature: String? = nil) async throws -> HelperResponse {
+    static func resetTrust(backendOrigin: String) async throws -> HelperResponse {
+        try await call(command: "reset-trust", backendOrigin: backendOrigin)
+    }
+
+    static func call(
+        command: String,
+        backendOrigin: String? = nil,
+        profilePublicKey: String? = nil,
+        profile: String? = nil,
+        signature: String? = nil
+    ) async throws -> HelperResponse {
         try await Task.detached(priority: .utility) {
-            try callSync(command: command, profile: profile, signature: signature)
+            try callSync(
+                command: command,
+                backendOrigin: backendOrigin,
+                profilePublicKey: profilePublicKey,
+                profile: profile,
+                signature: signature
+            )
         }.value
     }
 
-    private static func callSync(command: String, profile: String?, signature: String?) throws -> HelperResponse {
+    private static func callSync(
+        command: String,
+        backendOrigin: String?,
+        profilePublicKey: String?,
+        profile: String?,
+        signature: String?
+    ) throws -> HelperResponse {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else {
             throw HelperError.socket("无法创建本地 socket")
@@ -91,6 +125,8 @@ enum HelperClient {
         let request = HelperRequest(
             protocolVersion: protocolVersion,
             cmd: command,
+            backendOrigin: backendOrigin,
+            profilePublicKey: profilePublicKey,
             profile: profile,
             signature: signature
         )
@@ -141,11 +177,15 @@ enum HelperClient {
 private struct HelperRequest: Encodable {
     let protocolVersion: Int
     let cmd: String
+    let backendOrigin: String?
+    let profilePublicKey: String?
     let profile: String?
     let signature: String?
 
     enum CodingKeys: String, CodingKey {
         case cmd, profile, signature
         case protocolVersion = "protocol"
+        case backendOrigin = "backend_origin"
+        case profilePublicKey = "profile_public_key"
     }
 }

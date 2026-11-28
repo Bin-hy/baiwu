@@ -150,6 +150,22 @@ final class APIClient {
         }
     }
 
+
+    func fetchProfilePublicKey() async throws -> String {
+        struct Payload: Decodable {
+            let publicKey: String
+
+            enum CodingKeys: String, CodingKey {
+                case publicKey = "public_key"
+            }
+        }
+        let payload: Payload = try await send(try makeRequest(path: "/api/profile/public-key", method: "GET"))
+        guard !payload.publicKey.isEmpty else {
+            throw APIError(code: "profile_key_unavailable", message: "服务端未配置 profile 公钥", status: 0)
+        }
+        return payload.publicKey
+    }
+
     func fetchProfile(token: String, identity: DeviceIdentity) async throws -> ProfileEnvelope {
         let request = try signedRequest(path: "/api/profile", token: token, identity: identity)
         return try await send(request)

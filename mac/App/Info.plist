@@ -22,6 +22,12 @@
   <string>1</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
+  <key>BinERPBaseURL</key>
+  <string>http://127.0.0.1:8080</string>
+  <key>BinERPUpdateFeed</key>
+  <string></string>
+  <key>BinERPUpdateAssetName</key>
+  <string>BinERP-macos-universal.pkg</string>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSAppTransportSecurity</key>

@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+
+LABEL="com.binhy.binerp.helper"
+SOCKET="/var/run/binerp-helper.sock"
+PLIST="/Library/LaunchDaemons/$LABEL.plist"
+CONF_DIR="/usr/local/etc/binerp"
+
+mkdir -p "$CONF_DIR" /var/run
+chown root:wheel "$CONF_DIR" 2>/dev/null || true
+chmod 755 "$CONF_DIR"
+
+launchctl enable "system/$LABEL" >/dev/null 2>&1 || true
+launchctl bootstrap system "$PLIST"
+launchctl enable "system/$LABEL" >/dev/null 2>&1 || true
+launchctl kickstart -k "system/$LABEL"
+
+for _ in $(seq 1 50); do
+  [[ -S "$SOCKET" ]] && break
+  sleep 0.2
+done
+if [[ ! -S "$SOCKET" ]]; then
+  echo "BinERP Helper socket was not created" >&2
+  exit 1
+fi
+
+chown root:staff "$SOCKET" 2>/dev/null || true
+chmod 660 "$SOCKET"
+exit 0

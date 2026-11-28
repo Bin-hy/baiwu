@@ -14,6 +14,20 @@ mkdir -p "$BUILD/arm64" "$BUILD/x86_64" "$APP/Contents/MacOS" "$APP/Contents/Res
 
 cp "$APP_SRC/Info.plist" "$APP/Contents/Info.plist"
 
+if [[ -n "${BINERP_BASE_URL:-}" ]]; then
+  plutil -replace BinERPBaseURL -string "$BINERP_BASE_URL" "$APP/Contents/Info.plist"
+fi
+if [[ -n "${BINERP_UPDATE_FEED:-}" ]]; then
+  plutil -replace BinERPUpdateFeed -string "$BINERP_UPDATE_FEED" "$APP/Contents/Info.plist"
+fi
+if [[ -n "${BINERP_UPDATE_ASSET_NAME:-}" ]]; then
+  plutil -replace BinERPUpdateAssetName -string "$BINERP_UPDATE_ASSET_NAME" "$APP/Contents/Info.plist"
+fi
+if [[ -n "${BINERP_VERSION:-}" ]]; then
+  VERSION_VALUE="${BINERP_VERSION#v}"
+  plutil -replace CFBundleShortVersionString -string "$VERSION_VALUE" "$APP/Contents/Info.plist"
+fi
+
 SWIFT_SOURCES=()
 while IFS= read -r -d '' source; do
   SWIFT_SOURCES+=("$source")

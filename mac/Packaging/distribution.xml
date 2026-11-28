@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>BinERP</title>
+  <organization>com.binhy</organization>
+  <options customize="never" require-scripts="false"/>
+  <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+  <choices-outline>
+    <line choice="default"/>
+  </choices-outline>
+  <choice id="default" title="BinERP">
+    <pkg-ref id="com.binhy.binerp.macos"/>
+  </choice>
+  <pkg-ref id="com.binhy.binerp.macos" version="__VERSION__" onConclusion="none">BinERP-component.pkg</pkg-ref>
+</installer-gui-script>

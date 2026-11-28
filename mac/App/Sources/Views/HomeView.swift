@@ -6,7 +6,7 @@ struct HomeView: View {
     let onOpenSettings: () -> Void
 
     private var actionableMessage: String? {
-        guard !model.busy, model.helperInstalled else { return nil }
+        guard !model.busy, model.helperInstalled, model.trustMismatch == nil else { return nil }
         let message = model.message
         let routine = ["", "未连接", "已连接", "正在同步路由…", "登录成功"]
         guard !routine.contains(message), message != model.statusText else { return nil }
@@ -26,13 +26,40 @@ struct HomeView: View {
 
                 connectionCard
 
+                if let update = model.updateInfo {
+                    HStack(alignment: .top, spacing: 8) {
+                        InfoBanner(
+                            style: .info,
+                            text: "发现新版本 v\(update.version)（当前 \(AppConfig.version)）",
+                            actionTitle: model.downloadingUpdate ? "下载中…" : "下载更新",
+                            action: { model.downloadUpdate() }
+                        )
+                        Button("稍后") {
+                            model.skipUpdate()
+                        }
+                        .buttonStyle(.link)
+                        .font(.callout)
+                    }
+                }
+
+                if let updateError = model.updateError {
+                    InfoBanner(style: .error, text: "更新下载失败：\(updateError)")
+                }
+
                 if let notice = model.primaryNotice {
                     InfoBanner(style: .warning, text: notice)
                 } else if let message = actionableMessage {
                     InfoBanner(style: .error, text: message)
                 }
 
-                if !model.helperInstalled {
+                if let mismatch = model.trustMismatch {
+                    InfoBanner(
+                        style: .warning,
+                        text: "\(mismatch.message) 后端：\(mismatch.origin)",
+                        actionTitle: "信任并重连",
+                        action: { model.trustCurrentBackend() }
+                    )
+                } else if !model.helperInstalled {
                     InfoBanner(
                         style: .warning,
                         text: "BinERP Helper 未安装，当前无法建立隧道。",

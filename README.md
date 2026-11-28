@@ -1,6 +1,6 @@
 # BinERP
 
-面向企业的 EasyTier 一键接入控制面：员工在 macOS 菜单栏客户端完成 OIDC 登录，控制面自动登记设备、分配网络与 IP、签发短期凭据；管理员在 Web 控制台管理网络、设备和凭据生命周期。
+面向企业的 EasyTier 一键接入控制面：员工在 macOS 原生客户端完成 OIDC 登录，控制面自动登记设备、分配网络与 IP、签发短期凭据；管理员在 Web 控制台管理网络、设备和凭据生命周期。
 
 当前为 MVP 实现，已打通：
 
@@ -9,9 +9,10 @@
 - 设备自动注册、P-256 设备签名、按设备签发/轮换/撤销 EasyTier credential
 - 单二进制内嵌 Vue 管理端
 - macOS 原生 ERP 式主窗口 + 菜单栏快捷入口 + root Helper（utun、Ed25519 profile 验签、Split Tunnel）
+- universal `.pkg` 安装包、GitHub Actions 自动发布、App 内更新检查与 pkg 下载
 - 审计、敏感值脱敏、SQLite 持久化
 
-尚未包含：Windows/移动客户端、Network Extension、ERP 业务模块、HA/多实例、管理员 CRUD、自动更新、Developer ID 公证。
+尚未包含：Windows/移动客户端、Network Extension、ERP 业务模块、HA/多实例、管理员 CRUD、静默自动安装、Developer ID 公证。
 
 ## 目录
 
@@ -72,6 +73,7 @@ export OIDC_CLIENT_SECRET="..."
 export OIDC_MAC_REDIRECT_URL="http://127.0.0.1:53682/callback"
 export OIDC_ADMIN_REDIRECT_URL="https://binerp.example.com/admin/api/oidc/callback"
 export PROFILE_KEY_PATH="/var/lib/binerp/data/profile.key"
+export CLIENT_UPDATE_FEED="https://api.github.com/repos/OWNER/REPO/releases/latest"
 ```
 
 OIDC 客户端需要登记两个回调：
@@ -80,6 +82,8 @@ OIDC 客户端需要登记两个回调：
 - 管理员绑定：`https://<控制面域名>/admin/api/oidc/callback`
 
 身份提供方若只接受 HTTPS 回调，管理员绑定必须走正式 HTTPS 域名。Mac 客户端使用 loopback HTTP，这是 OIDC 原生应用规范允许的形式。
+
+客户端更新源由 `/api/client/config` 下发：`CLIENT_UPDATE_FEED` 留空时使用 App 构建期 `BINERP_UPDATE_FEED`；`CLIENT_UPDATE_ASSET_NAME` 指定 Release 中的 pkg 名；`CLIENT_MIN_VERSION` 可选，作为最低支持版本元数据下发（当前不强制阻断）。
 
 ### 初始化密钥与管理员
 
@@ -163,6 +167,21 @@ export EASYTIER_CENTRAL_PASSWORD=...
 
 ## 4. macOS 安装
 
+### 推荐：安装 pkg
+
+发布包由 GitHub Actions 在 `v*` tag 构建，包含 App、Helper、EasyTier core 和 LaunchDaemon。可从 [Releases](https://github.com/Bin-hy/baiwu/releases) 下载：
+
+1. 从公开 Release 下载 `BinERP-macos-universal.pkg` 和 `.sha256`，校验后者。
+2. 双击 pkg 或执行 `sudo installer -pkg BinERP-macos-universal.pkg -target /`，完成一次管理员授权。
+3. 第一版未签名/未公证，被 Gatekeeper 拦截时右键“打开”，或在“系统设置 → 隐私与安全性”中允许。
+4. 打开 App，登录页直接使用构建默认后端；普通员工无需配置服务地址、网络、peer、credential 或 core 路径。
+5. OIDC 使用 macOS 系统应用内授权面板；登录成功后自动注册设备并连接。
+6. 主窗口侧边栏包含首页、设备、账号、设置。关闭窗口不会退出 App，Dock 或菜单栏可重新打开。
+
+安装包构建、CI 变量、升级与卸载见 [`mac/Packaging/README.md`](mac/Packaging/README.md)。
+
+### 手动安装（开发）
+
 1. 把 `BinERP.app` 拖入“应用程序”。
 2. ad-hoc 应用首次打开会被 Gatekeeper 拦截：右键“打开”，或在“系统设置 → 隐私与安全性”中允许。
 3. 安装 Helper（需要一次管理员授权）：
@@ -177,11 +196,6 @@ sudo ./mac/install-helper.sh \
 
 Apple Silicon 与 Intel 的 App/Helper 均为 universal 构建；`easytier-core` 需要自行提供对应架构版本。
 
-4. 打开 App，主窗口显示登录页；可先修改服务地址，再点击“登录公司账号”。
-5. OIDC 使用 macOS 系统应用内授权面板，不切换到外部浏览器。
-6. 登录成功后自动注册设备并进入 ERP 工作台；菜单栏保留连接/断开快捷入口。
-7. 主窗口侧边栏包含首页、设备、账号、设置。关闭窗口不会退出 App，Dock 或菜单栏可重新打开。
-
 卸载：
 
 ```bash
@@ -190,16 +204,22 @@ sudo ./mac/uninstall-helper.sh
 
 会删除 LaunchDaemon、socket、Helper、配置和日志，不删除 App 与用户 Keychain。
 
+### 更新
+
+App 启动后及每 24 小时从当前后端的 `/api/client/config` 获取更新源；发现新版本时在主窗口、设置和菜单栏提示。点击“下载更新”会把 pkg 下载到 `~/Downloads` 并打开 macOS Installer，由用户确认安装，不静默提权。选择“稍后”后同一版本本轮不再提示。
+
 ### 客户端行为
 
 - 设备私钥：CryptoKit P-256，私钥只存 Keychain；设备 ID 由公钥哈希派生。
 - profile：服务端 Ed25519 签名，Helper 校验签名、版本、设备 ID、到期时间。
+- profile 信任：Helper 首次连接某个后端时获取并 pin 该后端的 profile 公钥；公钥变化必须显式重新信任，不静默覆盖。
 - credential：只在内存与子进程环境 `ET_CREDENTIAL` 中使用，不写入 TOML、日志或磁盘。
 - 路由：只导入 EasyTier 网络路由，不接管默认路由，不修改系统 DNS。
 - 管理员禁用、撤销、切换网络、清空 credential 或修改 IP 后，客户端在下一次 10 秒状态轮询时停止隧道并提示，不自动重连。
 - Helper 仅允许控制台登录用户、root 与 admin 组本地用户连接，socket 为 `root:staff 660`。
 - 主窗口支持原生全屏、窗口缩放和单窗口模式；设置页内嵌在主窗口中。
 - Helper 的 EasyTier core 使用 `127.0.0.1:13020`（listener）和 `127.0.0.1:15889`（RPC），避免与机器上其他 EasyTier 实例冲突。
+- 设置中的“自建部署”可切换后端；切换会清除会话、停止隧道并重新登录。
 - ad-hoc 重新构建后，macOS 可能要求重新授权 Keychain 中的会话/设备密钥。
 
 ## 5. 部署

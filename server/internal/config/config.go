@@ -27,6 +27,9 @@ type Config struct {
 	EasyTierCentralURL    string
 	EasyTierCentralUser   string
 	EasyTierCentralPass   string
+	ClientUpdateFeed      string
+	ClientUpdateAssetName string
+	ClientMinVersion      string
 
 	AdminSessionTTLHours int
 	UserSessionTTLHours  int
@@ -55,6 +58,9 @@ func Load() (*Config, error) {
 		EasyTierCentralURL:    strings.TrimRight(strings.TrimSpace(os.Getenv("EASYTIER_CENTRAL_URL")), "/"),
 		EasyTierCentralUser:   strings.TrimSpace(os.Getenv("EASYTIER_CENTRAL_USERNAME")),
 		EasyTierCentralPass:   os.Getenv("EASYTIER_CENTRAL_PASSWORD"),
+		ClientUpdateFeed:      strings.TrimSpace(os.Getenv("CLIENT_UPDATE_FEED")),
+		ClientUpdateAssetName: env("CLIENT_UPDATE_ASSET_NAME", "BinERP-macos-universal.pkg"),
+		ClientMinVersion:      strings.TrimSpace(os.Getenv("CLIENT_MIN_VERSION")),
 		AdminSessionTTLHours:  envInt("ADMIN_SESSION_TTL_HOURS", 8),
 		UserSessionTTLHours:   envInt("USER_SESSION_TTL_HOURS", 8),
 		CookieSecure:          envBool("COOKIE_SECURE", appEnv == "prod"),

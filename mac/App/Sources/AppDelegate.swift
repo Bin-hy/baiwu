@@ -46,8 +46,9 @@ final class MainWindowController: NSWindowController {
         window.contentViewController = NSHostingController(
             rootView: RootView().environmentObject(model)
         )
-        if !window.setFrameUsingName("BinERP.MainWindow") {
+        if !window.setFrameUsingName("BinERP.MainWindow") || !isFrameOnScreen(window.frame) {
             window.center()
+            window.saveFrame(usingName: "BinERP.MainWindow")
         }
         window.setFrameAutosaveName("BinERP.MainWindow")
         super.init(window: window)
@@ -57,5 +58,12 @@ final class MainWindowController: NSWindowController {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+}
+
+private func isFrameOnScreen(_ frame: NSRect) -> Bool {
+    NSScreen.screens.contains { screen in
+        let visible = screen.visibleFrame.intersection(frame)
+        return visible.width >= 160 && visible.height >= 160
     }
 }

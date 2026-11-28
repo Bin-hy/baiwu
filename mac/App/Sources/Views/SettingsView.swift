@@ -29,10 +29,13 @@ struct SettingsView: View {
 
                 card(title: "控制面") {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("修改服务地址会使当前登录失效，需要重新登录。")
+                        Text("默认后端由安装包提供；切换自建后端会使当前登录失效并停止隧道。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        ServerAddressEditor(value: $serverValue) { value in
+                        ServerAddressEditor(
+                            value: $serverValue,
+                            requiresConfirmation: { model.requiresServerConfirmation($0) }
+                        ) { value in
                             let issue = model.updateServerURL(value)
                             if issue == nil {
                                 serverValue = model.serverURL
@@ -40,7 +43,32 @@ struct SettingsView: View {
                             return issue
                         }
                         .disabled(model.busy)
+                        HStack(spacing: 8) {
+                            Text("默认后端：\(AppConfig.defaultBaseURL)")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                                .lineLimit(1)
+                            Spacer()
+                            if !model.usingDefaultServer {
+                                Button("恢复默认") {
+                                    model.resetServerURL()
+                                    serverValue = model.serverURL
+                                }
+                                .buttonStyle(.link)
+                                .font(.caption2)
+                                .disabled(model.busy)
+                            }
+                        }
                     }
+                }
+
+                if let mismatch = model.trustMismatch {
+                    InfoBanner(
+                        style: .warning,
+                        text: "\(mismatch.message) 当前后端：\(mismatch.origin)",
+                        actionTitle: "信任并重连",
+                        action: { model.trustCurrentBackend() }
+                    )
                 }
 
                 card(title: "BinERP Helper") {
@@ -87,6 +115,35 @@ struct SettingsView: View {
                     }
                 }
 
+                card(title: "更新") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        DetailRow(label: "当前版本", value: AppConfig.version)
+                        if let update = model.updateInfo {
+                            DetailRow(label: "最新版本", value: "v\(update.version)")
+                            HStack {
+                                Button(model.downloadingUpdate ? "下载中…" : "下载更新") {
+                                    model.downloadUpdate()
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(model.downloadingUpdate)
+                                Button("稍后") {
+                                    model.skipUpdate()
+                                }
+                                .buttonStyle(.link)
+                            }
+                        }
+                        if let updateError = model.updateError {
+                            Text(updateError)
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                        }
+                        Button("检查更新") {
+                            Task { await model.checkForUpdates(force: true) }
+                        }
+                        .disabled(model.checkingUpdate)
+                    }
+                }
+
                 card(title: "关于") {
                     VStack(spacing: 0) {
                         DetailRow(label: "应用", value: "BinERP")
@@ -111,6 +168,9 @@ struct SettingsView: View {
         .navigationTitle("设置")
         .onAppear {
             serverValue = model.serverURL
+        }
+        .onChange(of: model.serverURL) { value in
+            serverValue = value
         }
         .alert("退出登录？", isPresented: $confirmingLogout) {
             Button("取消", role: .cancel) {}

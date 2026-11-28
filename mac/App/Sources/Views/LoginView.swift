@@ -73,7 +73,7 @@ struct LoginView: View {
                     Divider()
 
                     HStack(spacing: 8) {
-                        Text("服务地址")
+                        Text("后端")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Spacer()
@@ -82,7 +82,7 @@ struct LoginView: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .foregroundStyle(.secondary)
-                        Button(editingServer ? "收起" : "修改") {
+                        Button(editingServer ? "收起" : "自建部署") {
                             withAnimation(.easeInOut(duration: 0.15)) {
                                 editingServer.toggle()
                             }
@@ -92,12 +92,30 @@ struct LoginView: View {
                     }
 
                     if editingServer {
-                        ServerAddressEditor(value: $serverValue) { value in
+                        ServerAddressEditor(
+                            value: $serverValue,
+                            requiresConfirmation: { model.requiresServerConfirmation($0) }
+                        ) { value in
                             let issue = model.updateServerURL(value)
                             if issue == nil {
                                 serverValue = model.serverURL
                             }
                             return issue
+                        }
+                        HStack(spacing: 8) {
+                            Text("默认后端：\(AppConfig.defaultBaseURL)")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                                .lineLimit(1)
+                            Spacer()
+                            if !model.usingDefaultServer {
+                                Button("恢复默认") {
+                                    model.resetServerURL()
+                                    serverValue = model.serverURL
+                                }
+                                .buttonStyle(.link)
+                                .font(.caption2)
+                            }
                         }
                     }
 
