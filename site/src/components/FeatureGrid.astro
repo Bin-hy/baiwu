@@ -1,0 +1,21 @@
+---
+import { features } from '../data/product';
+import Icon from './Icon.astro';
+
+interface Props {
+  limit?: number;
+}
+const { limit } = Astro.props;
+const items = limit ? features.slice(0, limit) : features;
+---
+
+<div class="feature-grid">
+  {items.map((feature) => (
+    <article class="feature-card" data-reveal>
+      <span class="icon-box"><Icon name={feature.icon} size={20} /></span>
+      <h3>{feature.title}</h3>
+      <p>{feature.summary}</p>
+      <span class="feature-detail">{feature.detail}</span>
+    </article>
+  ))}
+</div>

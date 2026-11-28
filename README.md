@@ -1,6 +1,8 @@
-# BinERP
+# 百务 BAIWU
 
-面向企业的 EasyTier 一键接入控制面：员工在 macOS 原生客户端完成 OIDC 登录，控制面自动登记设备、分配网络与 IP、签发短期凭据；管理员在 Web 控制台管理网络、设备和凭据生命周期。
+> 百务归一，经营有序。
+
+面向企业的统一网络与业务工作台。当前通过 EasyTier 提供企业网络接入：员工在 macOS 原生客户端完成 OIDC 登录，控制面自动登记设备、分配网络与 IP、签发短期凭据；管理员在 Web 控制台管理网络、设备和凭据生命周期。内部工程代号仍为 `binerp`。
 
 当前为 MVP 实现，已打通：
 
@@ -8,9 +10,10 @@
 - 网络注册表与 IP 池管理
 - 设备自动注册、P-256 设备签名、按设备签发/轮换/撤销 EasyTier credential
 - 单二进制内嵌 Vue 管理端
-- macOS 原生 ERP 式主窗口 + 菜单栏快捷入口 + root Helper（utun、Ed25519 profile 验签、Split Tunnel）
+- macOS 原生工作台 + 菜单栏快捷入口 + root Helper（utun、Ed25519 profile 验签、Split Tunnel）
 - universal `.pkg` 安装包、GitHub Actions 自动发布、App 内更新检查与 pkg 下载
 - 后端 GHCR 镜像、Docker Compose 部署和版本化 Release notes
+- Astro 品牌官网，部署目标 Cloudflare Pages
 - 审计、敏感值脱敏、SQLite 持久化
 
 尚未包含：Windows/移动客户端、Network Extension、ERP 业务模块、HA/多实例、管理员 CRUD、静默自动安装、Developer ID 公证。
@@ -21,6 +24,8 @@
 server/   Go 控制面 + 内嵌 Vue 静态资源
 web/      Vue 3 + TypeScript 管理端源码
 mac/      SwiftUI 客户端、Go Helper、构建与安装脚本
+site/     Astro 品牌官网
+assets/   归一印与 App 图标 SVG
 deploy/   容器、环境变量、systemd、反向代理示例
 specs/    spec / plan / task / checklist
 Dockerfile  后端多阶段镜像
@@ -142,7 +147,7 @@ set +a
 
 ### EasyTier 2.7 central credential API
 
-已部署 EasyTier 2.7 `easytier-web` central mode 时，BinERP 不再 SSH 到管理节点：
+已部署 EasyTier 2.7 `easytier-web` central mode 时，百务不再 SSH 到管理节点：
 
 ```bash
 export EASYTIER_CENTRAL_URL=https://et-web.internal:11211
@@ -151,11 +156,11 @@ export EASYTIER_CENTRAL_PASSWORD=...
 ```
 
 - 三项必须同时配置；留空则使用 SSH。
-- central 中必须存在与 BinERP 网络 `network_name` 同名的网络。
-- 2.7 当前 credential API 不支持 ACL group；BinERP 的 group 字段在该模式下不会下发。
+- central 中必须存在与百务网络 `network_name` 同名的网络。
+- 2.7 当前 credential API 不支持 ACL group；百务的 group 字段在该模式下不会下发。
 - 2.7 会持有 credential/network secret；该服务应只监听管理网/回环，并通过 TLS/私有隧道暴露。
 - 需要专用 easytier-web 服务账号；当前版本没有服务 Token，adapter 使用用户名/密码建立会话并自动重登录。
-- BinERP 网络表中的 `admin_ssh/admin_cli` 在 central 模式下不再用于签发，但仍作为旧模式的兼容字段保留。
+- 百务网络表中的 `admin_ssh/admin_cli` 在 central 模式下不再用于签发，但仍作为旧模式的兼容字段保留。
 
 ### 2.7 运行面
 
@@ -224,7 +229,20 @@ App 启动后及每 24 小时从当前后端的 `/api/client/config` 获取更�
 - 设置中的“自建部署”可切换后端；切换会清除会话、停止隧道并重新登录。
 - ad-hoc 重新构建后，macOS 可能要求重新授权 Keychain 中的会话/设备密钥。
 
-## 5. 部署
+## 5. 官网
+
+官网是独立的 Astro 静态项目，部署目标为 Cloudflare Pages 的 `www.baiwu.gataccay.com`：
+
+```bash
+cd site
+npm ci
+npm run check
+npm run build
+```
+
+Cloudflare Pages 的 Root directory 填 `site`，Build command 填 `npm ci && npm run build`，输出目录 `dist`。详细步骤见 `site/README.md`。官网不依赖控制面运行时，也不会修改 `baiwu.gataccay.com` 后端。
+
+## 6. 部署
 
 ### Docker Compose（推荐）
 
@@ -299,7 +317,7 @@ git push origin v0.2.4
 
 workflow 会同时构建后端多架构镜像和 macOS pkg，二者成功后创建 GitHub Release；Release notes 从版本文件读取。
 
-## 6. 备份与恢复
+## 7. 备份与恢复
 
 业务数据在 SQLite（WAL）与 profile 私钥中。credential secret 不在数据库中。
 
@@ -324,7 +342,7 @@ sudo systemctl start binerp
 
 恢复后，数据库中记录的 credential 与实际 EasyTier 节点可能短暂不一致；设备下次连接会签发新 credential 并撤销旧记录。需要立即清理时，在管理端对设备执行“轮换”。
 
-## 7. 测试
+## 8. 测试
 
 ```bash
 cd server
@@ -338,13 +356,17 @@ npm run build
 cd ../mac/Helper
 go test ./...
 
-cd ../..
+cd ../../site
+npm run check
+npm run build
+
+cd ..
 docker build -t binerp-backend:test .
 ```
 
 服务端集成测试覆盖：管理员登录/CSRF、网络校验、Mac 设备注册与签名 profile、设备禁用、OIDC 绑定回调、静态资源 SPA 回退。
 
-## 8. 已知限制
+## 9. 已知限制
 
 - Secure Mode 的 group ACL 在 EasyTier 上游仍存在数据包身份可伪造问题（issue #2893），本轮只依赖设备 credential 与网络隔离，不把 group 当强 ACL。
 - 管理员本地密码仍是主登录方式；OIDC 仅用于身份绑定与审计。

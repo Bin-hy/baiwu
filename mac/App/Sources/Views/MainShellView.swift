@@ -51,13 +51,9 @@ struct MainShellView: View {
 
     private var brand: some View {
         HStack(spacing: 10) {
-            Image(systemName: "shield.lefthalf.filled")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 34, height: 34)
-                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 9))
+            BrandMarkView(size: 34, radius: 9, shadow: false)
             VStack(alignment: .leading, spacing: 1) {
-                Text("BinERP")
+                Text("百务")
                     .font(.headline)
                 Text("企业网络工作台")
                     .font(.caption)

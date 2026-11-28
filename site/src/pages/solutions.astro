@@ -1,0 +1,103 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import Roadmap from '../components/Roadmap.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import { solutions } from '../data/product';
+---
+
+<BaseLayout
+  title="解决方案｜百务 BAIWU"
+  description="百务适用于研发运维、多团队协作、远程办公等企业网络接入场景，并为后续 ERP 业务工作台保留统一身份和网络底座。"
+  canonicalPath="/solutions/"
+>
+  <section class="page-hero">
+    <div class="container page-hero-grid">
+      <div>
+        <span class="page-kicker">Solutions</span>
+        <h1 class="page-title">先从最需要统一的那条接入链路开始</h1>
+        <p class="page-lead">
+          企业网络问题通常不是“缺一个 VPN”，而是身份、设备、网络和权限分散在不同地方。
+          百务先把接入路径统一，再逐步扩展业务边界。
+        </p>
+      </div>
+      <aside class="page-aside">
+        <span class="eyebrow">适合谁</span>
+        <strong>需要管理设备准入的团队</strong>
+        <p>研发、运维、远程办公和多项目团队，都可以从同一套身份、设备和网络登记开始。</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <SectionHeading
+        eyebrow="场景"
+        title="把共享密码替换成设备级接入"
+        copy="不是为每个团队再部署一套 VPN，而是让网络接入回到企业身份和设备信任上。"
+      />
+      <div class="feature-grid">
+        {solutions.map((solution) => (
+          <article class="feature-card" data-reveal>
+            <span class="icon-box"><Icon name={solution.icon} size={20} /></span>
+            <h3>{solution.title}</h3>
+            <p>{solution.summary}</p>
+            <span class="feature-detail">{solution.detail}</span>
+            {solution.planned && <span class="release-tag" style="margin-top: 10px; width: fit-content;">规划中</span>}
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split-grid">
+      <div class="split-sticky">
+        <span class="eyebrow">设计原则</span>
+        <h2 class="section-title" style="margin-top: 12px;">先收拢入口，再扩展业务</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          ERP 的前提不是更多页面，而是可靠的身份、设备和网络底座。百务先解决“谁在什么设备上接入什么网络”，再把业务模块放到同一入口。
+        </p>
+        <a class="button button-primary" style="margin-top: 24px;" href="/security/">
+          查看安全与架构
+          <Icon name="arrow" size={16} />
+        </a>
+      </div>
+      <div>
+        <article class="content-card">
+          <h3>研发与运维</h3>
+          <p>需要访问内网服务，但不应该共享一套长期网络密码。按设备注册、按连接签发短期凭据，撤销有明确对象。</p>
+        </article>
+        <article class="content-card">
+          <h3>多团队与多项目</h3>
+          <p>网络、IP 池和设备状态集中登记，减少口头分配和散落配置；审计记录能够回到具体设备。</p>
+        </article>
+        <article class="content-card">
+          <h3>远程办公</h3>
+          <p>员工用自己的 Mac，通过公司 OIDC 登录后接入；不需要理解 peer、secret 或 EasyTier 参数。</p>
+        </article>
+        <article class="content-card">
+          <h3>面向 ERP 的统一工作台</h3>
+          <p>未来业务模块可以复用同一身份与网络边界。当前这部分是方向，不是已交付模块。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <SectionHeading
+        eyebrow="路线"
+        title="百务不会跳过底座直接堆业务模块"
+        copy="先把网络和身份做稳，再向业务工作台扩展。每一步都保持可回滚、可管理和可验证。"
+      />
+      <Roadmap />
+    </div>
+  </section>
+
+  <CtaBand
+    title="用一个客户端统一员工接入。"
+    copy="下载百务 macOS 客户端，使用公司 OIDC 登录；管理员在控制台登记网络与设备边界。"
+  />
+</BaseLayout>

@@ -1,0 +1,43 @@
+---
+import { footerLinks, site } from '../data/site';
+import Brand from './Brand.astro';
+import Icon from './Icon.astro';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <Brand tone="light" />
+      <p>{site.slogan}</p>
+      <span class="footer-note">企业网络与业务工作台</span>
+    </div>
+    <div class="footer-column">
+      <h2>产品</h2>
+      <a href="/product/">产品能力</a>
+      <a href="/solutions/">解决方案</a>
+      <a href="/security/">安全与架构</a>
+      <a href="/download/">下载</a>
+    </div>
+    <div class="footer-column">
+      <h2>资源</h2>
+      <a href="/start/">快速开始</a>
+      <a href="/changelog/">更新日志</a>
+      <a href="/about/">关于百务</a>
+      <a href={site.github} target="_blank" rel="noreferrer">GitHub <Icon name="external" size={14} /></a>
+    </div>
+    <div class="footer-column">
+      <h2>入口</h2>
+      {footerLinks.map((item) => (
+        <a href={item.href} target={item.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+          {item.label}
+        </a>
+      ))}
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© {year} BAIWU 百务</span>
+    <span>百务归一，经营有序。</span>
+  </div>
+</footer>

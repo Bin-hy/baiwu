@@ -17,22 +17,10 @@ struct LoginView: View {
                 Spacer(minLength: 32)
 
                 VStack(spacing: 12) {
-                    Image(systemName: "shield.lefthalf.filled")
-                        .font(.system(size: 30, weight: .medium))
-                        .foregroundStyle(.white)
-                        .frame(width: 62, height: 62)
-                        .background(
-                            LinearGradient(
-                                colors: [Color.accentColor, Color.accentColor.opacity(0.72)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            in: RoundedRectangle(cornerRadius: 16)
-                        )
-                        .shadow(color: Color.accentColor.opacity(0.25), radius: 12, y: 4)
-                    Text("BinERP")
+                    BrandMarkView(size: 62, radius: 16)
+                    Text("百务")
                         .font(.system(size: 30, weight: .semibold))
-                    Text("企业网络与工作台")
+                    Text("企业网络与业务工作台")
                         .font(.title3)
                         .foregroundStyle(.secondary)
                 }

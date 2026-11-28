@@ -8,7 +8,7 @@ func (s *Server) clientConfig(w http.ResponseWriter, r *http.Request) {
 		assetName = "BinERP-macos-universal.pkg"
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"product_name":              "BinERP",
+		"product_name":              "百务",
 		"update_feed":               s.cfg.ClientUpdateFeed,
 		"update_asset_name":         assetName,
 		"minimum_supported_version": s.cfg.ClientMinVersion,

@@ -1,0 +1,149 @@
+---
+import ArchitectureFlow from '../components/ArchitectureFlow.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import { securityPrinciples } from '../data/product';
+---
+
+<BaseLayout
+  title="安全与架构｜百务 BAIWU"
+  description="百务用设备 P-256 密钥、Ed25519 profile 签名、短期 credential 和按后端 pin 的信任链，降低共享网络密码带来的风险。"
+  canonicalPath="/security/"
+>
+  <section class="page-hero">
+    <div class="container page-hero-grid">
+      <div>
+        <span class="page-kicker">Security & Architecture</span>
+        <h1 class="page-title">把信任放在设备、签名和可见状态上</h1>
+        <p class="page-lead">
+          百务不把共享 network_secret 当作最终方案。设备有自己的密钥，profile 有服务端签名，
+          credential 短期有效，后端公钥变化必须显式确认。
+        </p>
+      </div>
+      <aside class="page-aside">
+        <span class="eyebrow">安全边界</span>
+        <strong>默认拒绝静默替换</strong>
+        <p>Helper 首次连接时 pin 当前后端公钥；后续 profile 不匹配时拒绝连接，要求用户重新确认。</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <SectionHeading
+        eyebrow="原则"
+        title="每一个秘密都有明确的边界"
+        copy="百务尽量不收集不需要的秘密，也不把长期秘密放进客户端。"
+      />
+      <div class="principle-list">
+        {securityPrinciples.map((principle, index) => (
+          <article class="principle" data-reveal>
+            <span class="principle-index">0{index + 1}</span>
+            <div>
+              <h3>{principle.title}</h3>
+              <p>{principle.detail}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-ink">
+    <div class="container">
+      <SectionHeading
+        dark
+        eyebrow="数据面"
+        title="身份与网络数据面分开"
+        copy="控制面负责身份、设备和 profile；EasyTier 负责网络和 credential；proxy 节点承载流量。任何一层都不需要知道全部秘密。"
+      />
+      <ArchitectureFlow />
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <SectionHeading
+        eyebrow="数据位置"
+        title="秘密在哪里，谁能读取"
+        copy="下面描述当前实现的存储边界，而不是合规承诺。部署方仍需负责主机、备份和访问控制。"
+      />
+      <div class="content-card" data-reveal>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>资产</th>
+              <th>位置</th>
+              <th>控制</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>设备 P-256 私钥</td>
+              <td>macOS Keychain</td>
+              <td>不离开本机；服务端只保存公钥</td>
+            </tr>
+            <tr>
+              <td>Profile 签名私钥</td>
+              <td>控制面 <code>/data/profile.key</code></td>
+              <td>文件权限 600；需要纳入备份与主机访问控制</td>
+            </tr>
+            <tr>
+              <td>Credential secret</td>
+              <td>Helper 子进程环境</td>
+              <td>不写入 TOML、日志或磁盘；到期轮换</td>
+            </tr>
+            <tr>
+              <td>Network secret</td>
+              <td>EasyTier central / 管理节点</td>
+              <td>不下发给员工客户端</td>
+            </tr>
+            <tr>
+              <td>管理员密码</td>
+              <td>控制面数据库</td>
+              <td>Argon2id 哈希；管理员会话 Cookie</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split-grid">
+      <div>
+        <span class="eyebrow">当前边界</span>
+        <h2 class="section-title" style="margin-top: 12px;">安全底座不等于完整合规</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          百务当前提供设备 credential 和网络隔离，不把 EasyTier group 当作强 ACL。
+          外部分发版本仍未使用 Developer ID 签名和公证，安装时可能需要人工放行。
+        </p>
+        <ul class="bullet-list">
+          <li>不替代终端安全、EDR 或 MDM</li>
+          <li>不做 Network Extension；Helper 通过 root LaunchDaemon 运行</li>
+          <li>不做 HA、多租户或跨区域容灾</li>
+          <li>部署方需自行保护 OIDC secret、主机和数据库备份</li>
+        </ul>
+      </div>
+      <div class="content-card">
+        <span class="icon-box"><Icon name="lock" size={20} /></span>
+        <h3 style="margin-top: 20px;">升级兼容是安全的一部分</h3>
+        <p>
+          品牌升级不改变 Bundle ID、Helper 协议、profile 格式和 asset 名。
+          旧客户端可以继续通过同一更新源安装新包，不需要重新学习接入流程。
+        </p>
+        <a class="button button-primary" style="margin-top: 20px;" href="/download/">
+          下载最新客户端
+          <Icon name="download" size={16} />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    title="安全从可见的信任链开始。"
+    copy="下载客户端，查看当前接入状态；管理员在控制台管理设备、网络与凭据生命周期。"
+  />
+</BaseLayout>

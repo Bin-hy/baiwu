@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="百务 BAIWU 单色标记">
+  <g fill="none" stroke="#101826" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M146 176h220"/>
+    <path d="M176 176v192"/>
+    <path d="M336 176v192"/>
+    <path d="M176 272h64"/>
+    <path d="M272 272h64"/>
+    <path d="M176 368h160"/>
+  </g>
+  <path d="M256 236l36 36-36 36-36-36z" fill="#101826"/>
+  <path d="M256 256l16 16-16 16-16-16z" fill="#FFFFFF"/>
+  <circle cx="256" cy="136" r="8" fill="#101826"/>
+</svg>

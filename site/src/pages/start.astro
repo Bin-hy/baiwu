@@ -1,0 +1,138 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../data/site';
+---
+
+<BaseLayout
+  title="快速开始｜百务 BAIWU"
+  description="从下载、安装、OIDC 登录到建立企业网络连接，了解百务 macOS 客户端的第一条路径。"
+  canonicalPath="/start/"
+>
+  <section class="page-hero">
+    <div class="container page-hero-grid">
+      <div>
+        <span class="page-kicker">Quick Start</span>
+        <h1 class="page-title">四步完成第一次接入</h1>
+        <p class="page-lead">
+          普通员工不需要终端。下载安装包、完成一次管理员授权、登录公司账号，剩下的网络参数由控制面处理。
+        </p>
+      </div>
+      <aside class="page-aside">
+        <span class="eyebrow">准备</span>
+        <strong>macOS 13+</strong>
+        <p>Apple Silicon 或 Intel；可访问 <code>baiwu.gataccay.com</code>；有公司 OIDC 账号。</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <div class="step-list">
+        <article class="step" data-reveal>
+          <div>
+            <h3>下载并安装</h3>
+            <p>下载 universal pkg，双击安装；系统会请求一次管理员授权。</p>
+            <div class="download-actions">
+              <a class="button button-primary" href={site.pkgLatest}>
+                <Icon name="download" size={16} />
+                下载 pkg
+              </a>
+              <a class="button button-quiet" href="/download/#gatekeeper">Gatekeeper 说明</a>
+            </div>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div>
+            <h3>登录公司账号</h3>
+            <p>打开百务，点击“登录公司账号”。OIDC 使用 macOS 系统应用内授权面板，不切换到外部浏览器。</p>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div>
+            <h3>自动注册并连接</h3>
+            <p>登录成功后，客户端自动注册设备、获取 profile 并连接默认网络。首页会显示网络、虚拟 IP 和凭据到期状态。</p>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div>
+            <h3>管理员登记网络</h3>
+            <p>管理员在控制台登记 EasyTier 网络、IP 池和就绪地址；新设备会自动分配到默认网络。</p>
+            <a class="button button-quiet" style="margin-top: 14px;" href={site.admin} target="_blank" rel="noreferrer">
+              打开管理端
+              <Icon name="external" size={15} />
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split-grid">
+      <div>
+        <span class="eyebrow">常见问题</span>
+        <h2 class="section-title" style="margin-top: 12px;">第一次接入时可能遇到什么</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          这些问题通常来自安装状态或后端信任，而不是需要员工理解 EasyTier 配置。
+        </p>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>提示“未安装百务 Helper”</summary>
+          <div class="faq-answer">
+            说明 Helper 没有安装或没有启动。重新安装 pkg，确认安装器完成管理员授权；如果仍然失败，检查 LaunchDaemon 是否被系统安全软件拦截。
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>提示后端 profile 公钥不匹配</summary>
+          <div class="faq-answer">
+            当前后端的签名公钥与 Helper 已 pin 的公钥不同。确认你连接的是正确后端后，点击“信任并重连”；不要在不了解来源时重置信任。
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>一直显示“正在连接”</summary>
+          <div class="faq-answer">
+            App 会等待 EasyTier core 的网络就绪。检查管理员配置的 ready_addr、proxy 节点和网络路由；首页的状态轮询会持续刷新。
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>需要手工填网络名或 secret 吗？</summary>
+          <div class="faq-answer">
+            不需要。网络名、peer、credential 和 core 路径都由控制面和 Helper 处理。员工只需要 OIDC 登录。
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-white" id="gatekeeper">
+    <div class="container split-grid">
+      <div>
+        <span class="eyebrow">Gatekeeper</span>
+        <h2 class="section-title" style="margin-top: 12px;">未签名安装包放行</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          当前 pkg 为 ad-hoc/未公证版本。请在“系统设置 → 隐私与安全性”中允许本次安装或打开，不要关闭 SIP。
+        </p>
+      </div>
+      <div class="content-card">
+        <h3>推荐路径</h3>
+        <ul class="bullet-list">
+          <li>双击 pkg，被拦截后关闭提示</li>
+          <li>打开“系统设置 → 隐私与安全性”</li>
+          <li>找到百务安装器/应用，选择“仍要打开”</li>
+          <li>输入管理员密码，完成安装</li>
+        </ul>
+        <p class="note" style="margin-top: 18px;">
+          如果你所在公司已经使用 Developer ID 签名和公证版本，以公司分发说明为准。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    title="第一次登录之后，网络就是可管理的。"
+    copy="管理员在控制台查看设备状态和凭据；员工在 Mac 工作台完成连接与断开。"
+  />
+</BaseLayout>

@@ -22,12 +22,8 @@ struct RootView: View {
 
     private var restoringView: some View {
         VStack(spacing: 16) {
-            Image(systemName: "shield.lefthalf.filled")
-                .font(.system(size: 30, weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: 62, height: 62)
-                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 16))
-            Text("BinERP")
+            BrandMarkView(size: 62, radius: 16)
+            Text("百务")
                 .font(.title2.weight(.semibold))
             ProgressView("正在恢复会话…")
                 .controlSize(.small)

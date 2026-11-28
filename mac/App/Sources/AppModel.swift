@@ -265,9 +265,9 @@ final class AppModel: ObservableObject {
                 }
                 let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
                     ?? FileManager.default.temporaryDirectory
-                var destination = downloads.appendingPathComponent("BinERP-\(info.version).pkg")
+                var destination = downloads.appendingPathComponent("BAIWU-\(info.version).pkg")
                 if FileManager.default.fileExists(atPath: destination.path) {
-                    destination = downloads.appendingPathComponent("BinERP-\(info.version)-\(UUID().uuidString.prefix(8)).pkg")
+                    destination = downloads.appendingPathComponent("BAIWU-\(info.version)-\(UUID().uuidString.prefix(8)).pkg")
                 }
                 try FileManager.default.moveItem(at: temporary, to: destination)
                 downloadingUpdate = false
@@ -296,7 +296,7 @@ final class AppModel: ObservableObject {
         await checkDeviceStatus(force: true)
         sessionPhase = loggedIn ? .signedIn : .signedOut
         if message == "正在恢复会话…" {
-            message = helperInstalled ? "未连接" : "未安装 BinERP Helper"
+            message = helperInstalled ? "未连接" : "未安装百务 Helper"
         }
     }
 
@@ -381,7 +381,7 @@ final class AppModel: ObservableObject {
             return
         }
         guard helperInstalled else {
-            message = "未安装 BinERP Helper，请先运行安装脚本"
+            message = "未安装百务 Helper，请先运行安装脚本"
             return
         }
         Task {
@@ -635,7 +635,7 @@ final class AppModel: ObservableObject {
             running = false
             ready = false
             if publishMessage && !busy {
-                message = "未安装 BinERP Helper"
+                message = "未安装百务 Helper"
             }
         } catch {
             if publishMessage && !busy {

@@ -141,9 +141,13 @@ h3 {
   place-items: center;
   width: 32px;
   height: 32px;
+  overflow: hidden;
   border-radius: 9px;
-  color: #a7f3d0;
-  background: linear-gradient(145deg, #0f766e, #134e4a);
+}
+
+.brand-mark img {
+  width: 100%;
+  height: 100%;
 }
 
 .brand strong {
@@ -1008,10 +1012,14 @@ details summary {
   width: 46px;
   height: 46px;
   margin-bottom: 26px;
+  overflow: hidden;
   border: 1px solid rgba(167, 243, 208, 0.22);
   border-radius: 13px;
-  color: #a7f3d0;
-  background: rgba(15, 118, 110, 0.28);
+}
+
+.login-logo img {
+  width: 100%;
+  height: 100%;
 }
 
 .eyebrow {

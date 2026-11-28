@@ -1,0 +1,173 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArchitectureFlow from '../components/ArchitectureFlow.astro';
+import CtaBand from '../components/CtaBand.astro';
+import DownloadPanel from '../components/DownloadPanel.astro';
+import FeatureGrid from '../components/FeatureGrid.astro';
+import Icon from '../components/Icon.astro';
+import ProductFrame from '../components/ProductFrame.astro';
+import Roadmap from '../components/Roadmap.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import { pillars, securityPrinciples } from '../data/product';
+import { site } from '../data/site';
+---
+
+<BaseLayout
+  title="百务 BAIWU｜企业网络与业务工作台"
+  description={site.description}
+  canonicalPath="/"
+>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow">BAIWU · 企业网络与业务工作台</span>
+        <h1 class="hero-title">百务归一，<br /><span class="accent">经营有序。</span></h1>
+        <p class="hero-lead">
+          把企业身份、可信设备、EasyTier 网络和凭据生命周期收进一个原生工作台。
+          员工只需要一次 OIDC 登录，网络参数交给控制面。
+        </p>
+        <div class="hero-actions">
+          <a class="button button-mint" href="/download/">
+            <Icon name="download" size={17} />
+            下载 macOS 客户端
+          </a>
+          <a class="button button-ghost-light" href="/product/">
+            了解产品能力
+            <Icon name="arrow" size={16} />
+          </a>
+        </div>
+        <div class="hero-note">
+          <span>macOS 13+</span>
+          <span>Apple Silicon + Intel</span>
+          <span>OIDC 单点登录</span>
+          <span>EasyTier 2.7</span>
+        </div>
+      </div>
+      <div class="hero-visual" data-reveal>
+        <ProductFrame />
+      </div>
+    </div>
+  </section>
+
+  <section class="stat-strip" aria-label="产品信息">
+    <div class="container stat-row">
+      <div class="stat-item">
+        <strong>OIDC</strong>
+        <span>公司身份直接登录</span>
+      </div>
+      <div class="stat-item">
+        <strong>P-256</strong>
+        <span>设备密钥留在 Keychain</span>
+      </div>
+      <div class="stat-item">
+        <strong>Split Tunnel</strong>
+        <span>只接管需要的路由</span>
+      </div>
+      <div class="stat-item">
+        <strong>Universal</strong>
+        <span>Apple Silicon + Intel</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <SectionHeading
+        eyebrow="为什么是百务"
+        title="不是一个 VPN 工具，而是统一的企业入口"
+        copy="百务把“谁可以接入、在哪台设备上、能访问什么”收回到控制面。网络连接只是开始，身份和业务工作台才是长期方向。"
+      />
+      <div class="pillar-grid">
+        {pillars.map((pillar) => (
+          <article class="pillar-card" data-reveal>
+            <span class="pillar-kicker">{pillar.kicker}</span>
+            <h3>{pillar.title}</h3>
+            <p>{pillar.summary}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeading
+        eyebrow="能力"
+        title="从登录到隧道，关键路径都可控"
+        copy="每台设备有自己的身份，每次连接使用短期凭据。管理端负责准入、轮换、撤销和审计，客户端负责把复杂的网络细节隐藏起来。"
+      />
+      <FeatureGrid />
+    </div>
+  </section>
+
+  <section class="section section-ink">
+    <div class="container">
+      <SectionHeading
+        dark
+        eyebrow="架构"
+        title="身份与网络解耦，控制面与数据面分离"
+        copy="百务控制面负责身份、设备和 profile；EasyTier central 负责网络与 credential；proxy 节点承载实际网络接入。每一层都可以独立演进。"
+      />
+      <ArchitectureFlow />
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container security-grid">
+      <div class="security-visual" data-reveal>
+        <div class="security-orbit">
+          <img src="/brand/baiwu-mark.svg" alt="百务标记" width="62" height="62" />
+          <span class="orbit-chip">Device key</span>
+          <span class="orbit-chip">Profile signature</span>
+          <span class="orbit-chip">Backend pin</span>
+          <span class="orbit-chip">Short-lived credential</span>
+        </div>
+      </div>
+      <div>
+        <span class="eyebrow">安全原则</span>
+        <h2 class="section-title" style="margin-top: 12px;">默认不共享密码，信任变化必须可见</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          员工不需要知道 network_secret。设备私钥、profile 签名和 credential 轮换共同构成接入边界。
+        </p>
+        <div class="principle-list">
+          {securityPrinciples.map((principle, index) => (
+            <article class="principle" data-reveal>
+              <span class="principle-index">0{index + 1}</span>
+              <div>
+                <h3>{principle.title}</h3>
+                <p>{principle.detail}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeading
+        eyebrow="路线"
+        title="先把网络入口做好，再把业务收进同一个工作台"
+        copy="百务的长期方向是企业业务工作台。当前交付的是网络、身份、设备和凭据底座，ERP 模块属于后续规划。"
+      />
+      <Roadmap />
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <DownloadPanel />
+    </div>
+  </section>
+
+  <CtaBand
+    title="准备好把企业网络接入收拢了吗？"
+    copy="从 macOS 客户端开始：下载、登录、连接。管理员在控制台登记网络和设备边界。"
+  />
+</BaseLayout>
+
+<script>
+  import { initDownloads } from '../scripts/download';
+  initDownloads();
+</script>

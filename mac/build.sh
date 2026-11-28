@@ -50,6 +50,8 @@ for arch in arm64 x86_64; do
 done
 lipo -create -output "$APP/Contents/MacOS/BinERP" "$BUILD/arm64/BinERP" "$BUILD/x86_64/BinERP"
 chmod +x "$APP/Contents/MacOS/BinERP"
+"$SCRIPT_DIR/Branding/make-icns.sh" "$APP/Contents/Resources/AppIcon.icns"
+sips -s format png -z 256 256 "$SCRIPT_DIR/../assets/brand/baiwu-mark.svg" --out "$APP/Contents/Resources/BrandMark.png" >/dev/null
 codesign --force --deep --sign - "$APP"
 
 cd "$HELPER_SRC"

@@ -19,7 +19,7 @@ struct DeviceView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("当前设备")
                         .font(.title2.weight(.semibold))
-                    Text("这台 Mac 在 BinERP 中的注册与凭据信息。")
+                    Text("这台 Mac 在百务中的注册与凭据信息。")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }

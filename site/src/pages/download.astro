@@ -1,0 +1,154 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DownloadPanel from '../components/DownloadPanel.astro';
+import Icon from '../components/Icon.astro';
+import { fallbackRelease, site } from '../data/site';
+---
+
+<BaseLayout
+  title="下载 macOS 客户端｜百务 BAIWU"
+  description="下载百务 macOS universal 安装包，支持 Apple Silicon 与 Intel，最低 macOS 13。包含 Helper、EasyTier core 和自动更新。"
+  canonicalPath="/download/"
+>
+  <section class="page-hero">
+    <div class="container page-hero-grid">
+      <div>
+        <span class="page-kicker">Download</span>
+        <h1 class="page-title">下载百务，接入你的企业网络</h1>
+        <p class="page-lead">
+          一个 pkg 包含 App、Helper、EasyTier core 和 LaunchDaemon。
+          安装后使用公司 OIDC 登录，不需要手工配置网络名、peer、secret 或 core 路径。
+        </p>
+      </div>
+      <aside class="page-aside">
+        <span class="eyebrow">Latest</span>
+        <strong>v<span data-release-version>{fallbackRelease.version}</span></strong>
+        <p><span data-release-tag>{fallbackRelease.tag}</span> · 发布于 <span data-release-date>{fallbackRelease.publishedAt}</span></p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <DownloadPanel />
+      <div style="height: 18px"></div>
+      <div class="note">
+        当前安装包为 ad-hoc/未公证版本，首次安装或打开可能被 Gatekeeper 拦截。
+        这是分发限制，不代表需要关闭整台 Mac 的安全设置。
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split-grid">
+      <div class="split-sticky">
+        <span class="eyebrow">安装要求</span>
+        <h2 class="section-title" style="margin-top: 12px;">安装之前确认这些条件</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          普通员工不需要终端或开发工具；管理员需要在部署侧准备好控制面和 OIDC。
+        </p>
+      </div>
+      <div>
+        <article class="content-card">
+          <h3>客户端</h3>
+          <ul class="bullet-list">
+            <li>macOS 13 Ventura 或更高版本</li>
+            <li>Apple Silicon 或 Intel Mac</li>
+            <li>可以访问 <code>https://baiwu.gataccay.com</code></li>
+            <li>安装时需要一次 macOS 管理员授权</li>
+          </ul>
+        </article>
+        <article class="content-card">
+          <h3>服务端</h3>
+          <ul class="bullet-list">
+            <li>当前后端提供 OIDC 登录和 profile 公钥</li>
+            <li>管理员已登记 EasyTier 网络和设备 IP 池</li>
+            <li>EasyTier central 或 proxy 节点可达</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-white" id="gatekeeper">
+    <div class="container split-grid">
+      <div>
+        <span class="eyebrow">Gatekeeper</span>
+        <h2 class="section-title" style="margin-top: 12px;">未签名版本的放行步骤</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          当前包没有 Developer ID 签名和公证。只需要放行这个 pkg/App，不要关闭 Gatekeeper 或 SIP。
+        </p>
+      </div>
+      <div class="step-list">
+        <article class="step">
+          <div>
+            <h3>双击 pkg</h3>
+            <p>如果系统提示无法验证开发者，先关闭提示。</p>
+          </div>
+        </article>
+        <article class="step">
+          <div>
+            <h3>打开系统设置</h3>
+            <p>进入“隐私与安全性”，在“安全性”区域找到被拦截的应用说明。</p>
+          </div>
+        </article>
+        <article class="step">
+          <div>
+            <h3>选择“仍要打开”</h3>
+            <p>输入管理员密码后继续安装。安装完成后 Helper 会自动启动。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split-grid">
+      <div>
+        <span class="eyebrow">校验</span>
+        <h2 class="section-title" style="margin-top: 12px;">下载后校验 SHA-256</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          每个 Release 同时提供 pkg 和同名 <code>.sha256</code>。下载后在终端执行：
+        </p>
+        <div class="code-block"><code>shasum -a 256 ~/Downloads/BinERP-macos-universal.pkg</code></div>
+        <p class="section-copy" style="margin-top: 14px;">把输出与下载页或 Release 中的校验值比较。</p>
+        <div class="download-actions" style="margin-top: 22px;">
+          <a class="button button-primary" href={site.shaLatest} data-sha-link>
+            <Icon name="download" size={16} />
+            下载 SHA-256
+          </a>
+          <a class="button button-quiet" href={site.releases} target="_blank" rel="noreferrer">
+            <Icon name="external" size={16} />
+            历史版本
+          </a>
+        </div>
+      </div>
+      <div class="content-card">
+        <h3>自动更新</h3>
+        <p>
+          App 启动后及每 24 小时检查当前后端的公开更新源。
+          发现新版本时提示下载，由 macOS Installer 安装，不会静默提权。
+        </p>
+        <div class="release-files" style="margin-top: 20px;">
+          <div class="release-file" style="border-color: var(--line); color: var(--muted);">
+            <span>更新源</span>
+            <span>GitHub Releases</span>
+          </div>
+          <div class="release-file" style="border-color: var(--line); color: var(--muted);">
+            <span>安装方式</span>
+            <span>Installer + 用户确认</span>
+          </div>
+          <div class="release-file" style="border-color: var(--line); color: var(--muted);">
+            <span>Asset</span>
+            <span>BinERP-macos-universal.pkg</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { initDownloads } from '../scripts/download';
+  initDownloads();
+</script>

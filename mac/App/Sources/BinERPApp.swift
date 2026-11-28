@@ -7,7 +7,7 @@ struct BinERPApp: App {
     @StateObject private var model = AppModel.shared
 
     var body: some Scene {
-        MenuBarExtra("BinERP", systemImage: model.running ? "lock.shield.fill" : "lock.shield") {
+        MenuBarExtra("百务", systemImage: model.running ? "lock.shield.fill" : "lock.shield") {
             MenuContent()
                 .environmentObject(model)
         }

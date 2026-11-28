@@ -1,0 +1,14 @@
+---
+import { architectureLayers } from '../data/product';
+---
+
+<div class="architecture-grid" data-reveal>
+  {architectureLayers.map((layer) => (
+    <article class="arch-layer">
+      <span class="arch-index">{layer.index}</span>
+      <h3>{layer.title}</h3>
+      <p>{layer.detail}</p>
+      <span class="arch-tag">{layer.tag}</span>
+    </article>
+  ))}
+</div>

@@ -1,0 +1,37 @@
+---
+import { site } from '../data/site';
+import Icon from './Icon.astro';
+
+interface Props {
+  title?: string;
+  copy?: string;
+}
+
+const {
+  title = '让网络接入变成员工的一次登录。',
+  copy = '百务把身份、设备、网络和凭据收进一个工作台；员工无需理解 EasyTier 参数。',
+} = Astro.props;
+---
+
+<section class="section-tight">
+  <div class="container">
+    <div class="cta-band">
+      <div class="cta-inner">
+        <div>
+          <h2>{title}</h2>
+          <p>{copy}</p>
+        </div>
+        <div class="cta-actions">
+          <a class="button button-mint" href="/download/">
+            <Icon name="download" size={17} />
+            下载客户端
+          </a>
+          <a class="button button-ghost-light" href={site.github} target="_blank" rel="noreferrer">
+            <Icon name="external" size={16} />
+            查看 GitHub
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

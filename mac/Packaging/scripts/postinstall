@@ -20,7 +20,7 @@ for _ in $(seq 1 50); do
   sleep 0.2
 done
 if [[ ! -S "$SOCKET" ]]; then
-  echo "BinERP Helper socket was not created" >&2
+  echo "百务 Helper socket was not created" >&2
   exit 1
 fi
 

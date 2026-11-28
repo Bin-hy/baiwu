@@ -1,0 +1,57 @@
+---
+import Icon from './Icon.astro';
+---
+
+<div class="product-frame" aria-label="百务 macOS 工作台界面示意">
+  <div class="frame-bar">
+    <i></i><i></i><i></i>
+    <span>百务 · 网络工作台</span>
+  </div>
+  <div class="frame-body">
+    <div class="frame-side" aria-hidden="true">
+      <img src="/brand/baiwu-mark.svg" alt="" width="34" height="34" />
+      <i class="active"></i>
+      <i></i>
+      <i></i>
+      <i></i>
+    </div>
+    <div class="frame-main">
+      <div class="frame-title">
+        <div>
+          <small>企业网络</small>
+          <strong>连接工作台</strong>
+        </div>
+        <span class="status-pill">已连接</span>
+      </div>
+      <div class="frame-network">
+        <div>
+          <strong>企业网络</strong>
+          <small>EasyTier · 统一接入</small>
+        </div>
+        <span class="frame-network-mark"><Icon name="network" size={21} /></span>
+      </div>
+      <div class="frame-grid">
+        <div class="frame-cell">
+          <small>身份</small>
+          <span>OIDC · 公司账号</span>
+        </div>
+        <div class="frame-cell">
+          <small>设备</small>
+          <span>P-256 · Keychain</span>
+        </div>
+        <div class="frame-cell">
+          <small>隧道</small>
+          <span>Split Tunnel</span>
+        </div>
+        <div class="frame-cell">
+          <small>凭据</small>
+          <span>短期 · 自动轮换</span>
+        </div>
+      </div>
+      <div class="frame-flow" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <p class="frame-caption">界面示意 · 由控制面分配实际参数</p>
+    </div>
+  </div>
+</div>

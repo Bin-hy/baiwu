@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+---
+
+<BaseLayout
+  title="页面不存在｜百务 BAIWU"
+  description="你访问的页面不存在或已经移动。"
+  canonicalPath="/404.html"
+  noindex
+>
+  <section class="not-found">
+    <div class="container">
+      <img src="/brand/baiwu-mark.svg" alt="百务标记" width="72" height="72" />
+      <h1>404</h1>
+      <p>这条路径没有对应的页面。回到首页，或直接下载最新客户端。</p>
+      <div class="download-actions" style="justify-content: center;">
+        <a class="button button-primary" href="/">
+          返回首页
+          <Icon name="arrow" size={16} />
+        </a>
+        <a class="button button-quiet" href="/download/">下载客户端</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

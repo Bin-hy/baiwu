@@ -59,7 +59,7 @@ struct MenuContent: View {
 
         Divider()
         Text(model.helperInstalled ? "Helper 已安装" : "Helper 未安装")
-        Button("退出 BinERP") {
+        Button("退出百务") {
             NSApp.terminate(nil)
         }
     }

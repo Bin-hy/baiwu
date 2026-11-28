@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-vue-next'
+import { Eye, EyeOff, LockKeyhole } from 'lucide-vue-next'
 import { errorMessage } from '../api'
 import { login, state } from '../store'
 
@@ -37,8 +37,8 @@ async function submit() {
   <div class="login-page">
     <section class="login-brand">
       <div class="login-brand-inner">
-        <div class="login-logo"><ShieldCheck :size="26" /></div>
-        <p class="eyebrow">BinERP · EasyTier</p>
+        <div class="login-logo"><img :src="'/admin/favicon.svg'" alt="" /></div>
+        <p class="eyebrow">百务 · 企业网络</p>
         <h1>企业网络<br />控制台</h1>
         <p class="login-copy">
           管理网络注册表、设备准入与凭据生命周期。员工侧只需要一次 OIDC 登录和一键连接。

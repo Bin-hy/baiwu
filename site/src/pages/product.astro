@@ -1,0 +1,129 @@
+---
+import ArchitectureFlow from '../components/ArchitectureFlow.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CtaBand from '../components/CtaBand.astro';
+import FeatureGrid from '../components/FeatureGrid.astro';
+import Icon from '../components/Icon.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+---
+
+<BaseLayout
+  title="产品能力｜百务 BAIWU"
+  description="百务把 OIDC 身份、设备密钥、profile 签名、EasyTier 网络和短期 credential 组合成一次可控的企业网络接入。"
+  canonicalPath="/product/"
+>
+  <section class="page-hero">
+    <div class="container page-hero-grid">
+      <div>
+        <span class="page-kicker">Product</span>
+        <h1 class="page-title">一次登录，一条确定的接入路径</h1>
+        <p class="page-lead">
+          百务不是把网络参数交给员工，而是把身份、设备、网络和凭据编排成一条可审计的路径。
+          客户端只展示状态和结果，复杂逻辑留在控制面与 Helper。
+        </p>
+      </div>
+      <aside class="page-aside">
+        <span class="eyebrow">当前交付</span>
+        <strong>企业网络接入底座</strong>
+        <p>OIDC、设备注册、profile、EasyTier 网络、管理端、审计与自动更新。ERP 业务模块属于后续路线。</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <SectionHeading
+        eyebrow="能力矩阵"
+        title="把“能连上”拆成可以管理的每一步"
+        copy="每个环节只做一件事：身份证明、设备证明、网络授权或凭据轮换。任何一层变化都能在客户端和管理端留下可见状态。"
+      />
+      <FeatureGrid />
+    </div>
+  </section>
+
+  <section class="section section-ink">
+    <div class="container">
+      <SectionHeading
+        dark
+        eyebrow="端到端链路"
+        title="四层协作，边界清晰"
+        copy="控制面不承载用户数据面流量，EasyTier 不保存企业身份。各层通过 profile、credential 和状态轮询连接。"
+      />
+      <ArchitectureFlow />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeading
+        eyebrow="连接过程"
+        title="从点击登录到隧道就绪"
+        copy="下面是一条真实的连接路径，不含隐式共享 secret 或静默信任替换。"
+      />
+      <div class="feature-stack">
+        <article class="feature-row" data-reveal>
+          <span class="icon-box"><Icon name="key" size={20} /></span>
+          <div>
+            <h3>OIDC 登录</h3>
+            <p>App 从当前后端的 <code>/api/auth/start</code> 获取授权地址，在系统应用内授权面板完成登录。</p>
+          </div>
+        </article>
+        <article class="feature-row" data-reveal>
+          <span class="icon-box"><Icon name="device" size={20} /></span>
+          <div>
+            <h3>设备注册</h3>
+            <p>设备用 Keychain 中的 P-256 私钥签名请求；控制面保存公钥、分配网络和 IP。</p>
+          </div>
+        </article>
+        <article class="feature-row" data-reveal>
+          <span class="icon-box"><Icon name="shield" size={20} /></span>
+          <div>
+            <h3>Profile 验签与信任</h3>
+            <p>服务端用 Ed25519 签名 profile；Helper 校验签名、设备 ID、有效期和后端公钥 pin。</p>
+          </div>
+        </article>
+        <article class="feature-row" data-reveal>
+          <span class="icon-box"><Icon name="network" size={20} /></span>
+          <div>
+            <h3>Credential 与隧道</h3>
+            <p>控制面签发短期 credential；Helper 启动 EasyTier core，客户端轮询设备状态并展示连接结果。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container split-grid">
+      <div>
+        <span class="eyebrow">产品边界</span>
+        <h2 class="section-title" style="margin-top: 12px;">当前是网络与身份底座</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          百务不把未来 ERP 能力写成已交付功能。当前版本专注于让企业网络接入变得可安装、可登录、可管理和可升级。
+        </p>
+      </div>
+      <div>
+        <article class="content-card">
+          <h3>已实现</h3>
+          <ul class="bullet-list">
+            <li>macOS 原生工作台、菜单栏与 universal pkg</li>
+            <li>OIDC 登录、设备注册与短期 credential</li>
+            <li>EasyTier 2.7 central credential API</li>
+            <li>profile 验签、按后端 pin、自动更新</li>
+            <li>管理端网络、设备、凭据和审计</li>
+          </ul>
+        </article>
+        <article class="content-card">
+          <h3>后续方向</h3>
+          <ul class="bullet-list">
+            <li>组织、角色和更细的网络授权</li>
+            <li>ERP 业务模块与统一业务工作台</li>
+            <li>更多客户端平台和团队运营视图</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand />
+</BaseLayout>

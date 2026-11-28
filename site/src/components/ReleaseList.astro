@@ -1,0 +1,24 @@
+---
+import { fallbackRelease, site } from '../data/site';
+---
+
+<div class="release-list" data-release-list>
+  <article class="release-item">
+    <div class="release-head">
+      <h2>v{fallbackRelease.version} <span class="release-tag">latest</span></h2>
+      <time datetime={fallbackRelease.publishedAt}>{fallbackRelease.publishedAt}</time>
+    </div>
+    <p class="release-summary">
+      首个公开分发版本：universal macOS 安装包、OIDC 登录、设备信任、EasyTier 网络、自动更新与 GHCR 后端镜像。
+    </p>
+    <div class="release-links">
+      <a href={fallbackRelease.releaseURL} target="_blank" rel="noreferrer">Release notes <span aria-hidden="true">↗</span></a>
+      <a href={fallbackRelease.pkgURL}>下载 pkg <span aria-hidden="true">↓</span></a>
+      <a href={fallbackRelease.shaURL}>SHA-256</a>
+    </div>
+  </article>
+</div>
+<p class="release-footnote">
+  更新日志从 GitHub Releases 读取；完整历史请访问
+  <a href={site.releases} target="_blank" rel="noreferrer">Releases</a>。
+</p>

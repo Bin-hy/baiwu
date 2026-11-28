@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="百务 BAIWU 百务归一，经营有序">
+  <defs>
+    <linearGradient id="bg" x1="80" y1="0" x2="1120" y2="630" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1C2A3D"/>
+      <stop offset=".55" stop-color="#101826"/>
+      <stop offset="1" stop-color="#0B1A1A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".82" cy=".18" r=".6">
+      <stop stop-color="#0F766E" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#0F766E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="180" y1="190" x2="300" y2="310" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5EEAD4"/>
+      <stop offset="1" stop-color="#2DD4BF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <g stroke="#FFFFFF" stroke-opacity=".035">
+    <path d="M0 105h1200M0 210h1200M0 315h1200M0 420h1200M0 525h1200"/>
+    <path d="M150 0v630M300 0v630M450 0v630M600 0v630M750 0v630M900 0v630M1050 0v630"/>
+  </g>
+  <g transform="translate(96 156)">
+    <rect width="288" height="288" rx="66" fill="#0B1220" stroke="#2DD4BF" stroke-opacity=".24" stroke-width="2"/>
+    <rect x="26" y="26" width="236" height="236" rx="48" fill="none" stroke="#2DD4BF" stroke-opacity=".16" stroke-width="2"/>
+    <g fill="none" stroke="#F2F7F6" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M99 105h90"/>
+      <path d="M110 105v78"/>
+      <path d="M178 105v78"/>
+      <path d="M110 153h28"/>
+      <path d="M150 153h28"/>
+      <path d="M110 183h68"/>
+    </g>
+    <path d="M144 126l23 23-23 23-23-23z" fill="url(#accent)"/>
+    <path d="M144 138l11 11-11 11-11-11z" fill="#0B1220"/>
+    <circle cx="144" cy="81" r="6" fill="#2DD4BF"/>
+  </g>
+  <g fill="#F8FAFC">
+    <text x="456" y="270" font-family="PingFang SC, Hiragino Sans GB, Noto Sans SC, sans-serif" font-size="94" font-weight="700" letter-spacing="6">百务</text>
+    <text x="460" y="324" font-family="SF Pro Display, Manrope, Arial, sans-serif" font-size="27" font-weight="600" letter-spacing="14" fill="#2DD4BF">BAIWU</text>
+  </g>
+  <text x="460" y="402" font-family="PingFang SC, Hiragino Sans GB, Noto Sans SC, sans-serif" font-size="34" font-weight="500" fill="#E2E8F0">百务归一，经营有序。</text>
+  <text x="460" y="456" font-family="PingFang SC, Hiragino Sans GB, Noto Sans SC, sans-serif" font-size="20" fill="#8FA3B8">企业网络与业务工作台 · OIDC · EasyTier</text>
+  <path d="M460 500h460" stroke="#2DD4BF" stroke-opacity=".35" stroke-width="1"/>
+  <text x="460" y="536" font-family="SF Pro Display, Manrope, Arial, sans-serif" font-size="14" letter-spacing="2" fill="#64748B">BAIWU.GATACCAY.COM</text>
+</svg>

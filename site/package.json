@@ -1,0 +1,23 @@
+{
+  "name": "baiwu-site",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/sync-brand.mjs && astro dev",
+    "build": "node scripts/sync-brand.mjs && astro build",
+    "preview": "astro preview",
+    "check": "node scripts/sync-brand.mjs && astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.6",
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3"
+  }
+}

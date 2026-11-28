@@ -153,7 +153,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          name: BinERP ${{ github.ref_name }}
+          name: 百务 BAIWU ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
           body_path: .github/release-notes/${{ github.ref_name }}.md
           draft: false

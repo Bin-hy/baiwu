@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import ReleaseList from '../components/ReleaseList.astro';
+import { site } from '../data/site';
+---
+
+<BaseLayout
+  title="更新日志｜百务 BAIWU"
+  description="查看百务 macOS 客户端和后端镜像的版本发布记录、安装包校验和 Release 说明。"
+  canonicalPath="/changelog/"
+>
+  <section class="page-hero">
+    <div class="container page-hero-grid">
+      <div>
+        <span class="page-kicker">Changelog</span>
+        <h1 class="page-title">每次发布，都有可校验的产物</h1>
+        <p class="page-lead">
+          客户端、后端镜像和 Release notes 使用同一个 tag。安装包始终提供 SHA-256；完整历史保留在 GitHub Releases。
+        </p>
+      </div>
+      <aside class="page-aside">
+        <span class="eyebrow">发布源</span>
+        <strong>GitHub Releases</strong>
+        <p>页面加载后会读取最近版本；API 不可用时仍保留下方静态记录和稳定下载链接。</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <ReleaseList />
+      <div class="download-actions" style="margin-top: 26px;">
+        <a class="button button-primary" href={site.releases} target="_blank" rel="noreferrer">
+          <Icon name="external" size={16} />
+          打开全部 Releases
+        </a>
+        <a class="button button-quiet" href={site.pkgLatest}>
+          <Icon name="download" size={16} />
+          下载最新 pkg
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split-grid">
+      <div>
+        <span class="eyebrow">版本约定</span>
+        <h2 class="section-title" style="margin-top: 12px;">版本号、tag 和镜像保持一致</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          发布 tag 使用 <code>v&lt;major&gt;.&lt;minor&gt;.&lt;patch&gt;</code>，App bundle 版本和 Release 标题跟随 tag；后端镜像使用同一版本标签。
+        </p>
+      </div>
+      <div>
+        <article class="content-card">
+          <h3>发布产物</h3>
+          <ul class="bullet-list">
+            <li><code>BinERP-macos-universal.pkg</code></li>
+            <li><code>BinERP-macos-universal.pkg.sha256</code></li>
+            <li><code>ghcr.io/bin-hy/baiwu:v&lt;version&gt;</code></li>
+            <li>对应 tag 的 Release notes</li>
+          </ul>
+        </article>
+        <article class="content-card">
+          <h3>兼容策略</h3>
+          <p>App 更新仍读取 <code>BinERP-macos-universal.pkg</code>。品牌升级不改变 asset 名、Bundle ID 或 Helper 协议，旧安装可以覆盖升级。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    title="使用最新版本，保持更新链路一致。"
+    copy="下载页、更新日志和 App 内更新都指向同一个公开 Release。"
+  />
+</BaseLayout>
+
+<script>
+  import { initDownloads } from '../scripts/download';
+  initDownloads();
+</script>

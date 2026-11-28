@@ -5,6 +5,7 @@
 *.log
 mac
 specs
+site
 web/node_modules
 web/dist
 server/data

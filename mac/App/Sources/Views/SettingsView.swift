@@ -71,7 +71,7 @@ struct SettingsView: View {
                     )
                 }
 
-                card(title: "BinERP Helper") {
+                card(title: "百务 Helper") {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 10) {
                             Circle()
@@ -146,7 +146,7 @@ struct SettingsView: View {
 
                 card(title: "关于") {
                     VStack(spacing: 0) {
-                        DetailRow(label: "应用", value: "BinERP")
+                        DetailRow(label: "应用", value: "百务")
                         Divider()
                         DetailRow(label: "版本", value: appVersion)
                         Divider()

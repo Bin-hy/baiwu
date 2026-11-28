@@ -23,7 +23,7 @@ func TestClientConfigIsPublic(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload.ProductName != "BinERP" || payload.UpdateAssetName != "BinERP-macos-universal.pkg" {
+	if payload.ProductName != "百务" || payload.UpdateAssetName != "BinERP-macos-universal.pkg" {
 		t.Fatalf("unexpected config: %+v", payload)
 	}
 }

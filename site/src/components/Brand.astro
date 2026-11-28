@@ -1,0 +1,16 @@
+---
+interface Props {
+  compact?: boolean;
+  tone?: 'dark' | 'light';
+}
+
+const { compact = false, tone = 'dark' } = Astro.props;
+---
+
+<a class:list={['brand-lockup', `brand-${tone}`, { compact }]} href="/" aria-label="百务首页">
+  <img src="/brand/baiwu-mark.svg" alt="" width="40" height="40" />
+  <span class="brand-type">
+    <strong>百务</strong>
+    <span>BAIWU</span>
+  </span>
+</a>

@@ -36,7 +36,7 @@ final class MainWindowController: NSWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "BinERP"
+        window.title = "百务"
         window.identifier = NSUserInterfaceItemIdentifier("BinERP.MainWindow")
         window.contentMinSize = NSSize(width: 960, height: 640)
         window.isReleasedWhenClosed = false

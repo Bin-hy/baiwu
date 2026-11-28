@@ -1,4 +1,4 @@
-# BinERP macOS Packaging
+# 百务 BAIWU macOS Packaging
 
 ## 构建
 
@@ -30,6 +30,8 @@ pkg 包含：
 ```
 
 不包含 profile 公钥、credential/network secret 或用户配置。
+
+App 图标由 `assets/brand/baiwu-app-icon.svg` 生成：`mac/Branding/make-icns.sh` 使用 macOS 自带的 `sips` 和 `iconutil` 创建 `AppIcon.icns`，再由 `mac/build.sh` 放入 App bundle。
 
 ## 安装
 

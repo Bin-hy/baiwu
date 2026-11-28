@@ -1,0 +1,14 @@
+---
+import { roadmap } from '../data/product';
+---
+
+<div class="roadmap" data-reveal>
+  {roadmap.map((item, index) => (
+    <article class:list={['roadmap-item', { current: index === 0 }]}>
+      <span class="roadmap-label">{item.label}</span>
+      <h3>{item.title}</h3>
+      <p>{item.detail}</p>
+      <span class="roadmap-status">{item.status}</span>
+    </article>
+  ))}
+</div>

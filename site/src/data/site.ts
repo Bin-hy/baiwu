@@ -1,0 +1,43 @@
+export const site = {
+  name: '百务',
+  nameEn: 'BAIWU',
+  slogan: '百务归一，经营有序。',
+  description:
+    '百务是面向企业的统一网络与业务工作台，当前提供 EasyTier 企业网络接入，未来扩展 ERP 业务能力。',
+  url: 'https://www.baiwu.gataccay.com',
+  github: 'https://github.com/Bin-hy/baiwu',
+  releases: 'https://github.com/Bin-hy/baiwu/releases',
+  latestRelease: 'https://github.com/Bin-hy/baiwu/releases/latest',
+  admin: 'https://baiwu.gataccay.com/admin/',
+  pkgLatest:
+    'https://github.com/Bin-hy/baiwu/releases/latest/download/BinERP-macos-universal.pkg',
+  shaLatest:
+    'https://github.com/Bin-hy/baiwu/releases/latest/download/BinERP-macos-universal.pkg.sha256',
+  releaseApi: 'https://api.github.com/repos/Bin-hy/baiwu/releases/latest',
+  releasesApi: 'https://api.github.com/repos/Bin-hy/baiwu/releases?per_page=6',
+} as const;
+
+export const nav = [
+  { label: '产品', href: '/product/' },
+  { label: '方案', href: '/solutions/' },
+  { label: '安全与架构', href: '/security/' },
+  { label: '快速开始', href: '/start/' },
+  { label: '更新日志', href: '/changelog/' },
+] as const;
+
+export const fallbackRelease = {
+  version: '0.2.4',
+  tag: 'v0.2.4',
+  publishedAt: '2026-11-28',
+  releaseURL: 'https://github.com/Bin-hy/baiwu/releases/tag/v0.2.4',
+  pkgURL:
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.2.4/BinERP-macos-universal.pkg',
+  shaURL:
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.2.4/BinERP-macos-universal.pkg.sha256',
+} as const;
+
+export const footerLinks = [
+  { label: 'GitHub', href: site.github },
+  { label: 'Releases', href: site.releases },
+  { label: '管理入口', href: site.admin },
+] as const;

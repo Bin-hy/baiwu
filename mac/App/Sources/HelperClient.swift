@@ -119,7 +119,7 @@ enum HelperClient {
             }
         }
         guard connected == 0 else {
-            throw HelperError.socket("未安装 BinERP Helper，请先运行安装脚本")
+            throw HelperError.socket("未安装百务 Helper，请先运行安装脚本")
         }
 
         let request = HelperRequest(

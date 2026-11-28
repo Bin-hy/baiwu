@@ -74,7 +74,7 @@ final class OIDCLogin: NSObject, ASWebAuthenticationPresentationContextProviding
 
     private func beginListener(authorizeURL: URL, state: String) {
         guard let anchor = presentationAnchor() ?? NSApp.keyWindow ?? NSApp.windows.first else {
-            finish(.failure(OIDCError.message("请先打开 BinERP 主窗口后重试")))
+            finish(.failure(OIDCError.message("请先打开百务主窗口后重试")))
             return
         }
         anchorWindow = anchor
@@ -233,7 +233,7 @@ final class OIDCLogin: NSObject, ASWebAuthenticationPresentationContextProviding
                 email: user["email"] as? String ?? ""
             )
             DispatchQueue.main.async {
-                self.respond(connection, status: "200 OK", body: "登录成功，正在返回 BinERP…")
+                self.respond(connection, status: "200 OK", body: "登录成功，正在返回百务…")
                 self.finish(.success(session))
             }
         }.resume()

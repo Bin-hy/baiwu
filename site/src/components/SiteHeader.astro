@@ -1,0 +1,93 @@
+---
+import { nav, site } from '../data/site';
+import Brand from './Brand.astro';
+import Icon from './Icon.astro';
+
+const pathname = Astro.url.pathname;
+const isActive = (href: string) =>
+  href === '/' ? pathname === '/' : pathname.startsWith(href);
+---
+
+<header class="site-header" data-site-header>
+  <div class="container header-inner">
+    <Brand compact />
+    <nav class="desktop-nav" aria-label="主导航">
+      {nav.map((item) => (
+        <a class:list={['nav-link', { active: isActive(item.href) }]} href={item.href}>
+          {item.label}
+        </a>
+      ))}
+    </nav>
+    <div class="header-actions">
+      <a class="button button-quiet header-github" href={site.github} target="_blank" rel="noreferrer">
+        <Icon name="external" size={16} />
+        GitHub
+      </a>
+      <a class="button button-primary header-download" href="/download/">
+        <Icon name="download" size={16} />
+        下载客户端
+      </a>
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        data-menu-toggle
+      >
+        <span class="sr-only">打开导航</span>
+        <span class="menu-icon" data-menu-open><Icon name="menu" size={22} /></span>
+        <span class="menu-icon is-hidden" data-menu-close><Icon name="close" size={22} /></span>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobile-menu" data-mobile-menu hidden>
+    <nav class="mobile-nav" aria-label="移动端主导航">
+      {nav.map((item) => (
+        <a class:list={['mobile-link', { active: isActive(item.href) }]} href={item.href}>
+          {item.label}
+          <Icon name="arrow" size={18} />
+        </a>
+      ))}
+      <a class="button button-primary mobile-cta" href="/download/">
+        <Icon name="download" size={17} />
+        下载 macOS 客户端
+      </a>
+      <a class="mobile-external" href={site.github} target="_blank" rel="noreferrer">
+        GitHub 仓库
+        <Icon name="external" size={16} />
+      </a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.querySelector<HTMLElement>('[data-mobile-menu]');
+  const openIcon = document.querySelector<HTMLElement>('[data-menu-open]');
+  const closeIcon = document.querySelector<HTMLElement>('[data-menu-close]');
+
+  const setOpen = (open: boolean) => {
+    if (!toggle || !menu) return;
+    toggle.setAttribute('aria-expanded', String(open));
+    menu.hidden = !open;
+    document.body.classList.toggle('menu-open', open);
+    openIcon?.classList.toggle('is-hidden', open);
+    closeIcon?.classList.toggle('is-hidden', !open);
+  };
+
+  toggle?.addEventListener('click', () => {
+    setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+  });
+
+  menu?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setOpen(false));
+  });
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 960) setOpen(false);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setOpen(false);
+  });
+</script>

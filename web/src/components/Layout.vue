@@ -9,7 +9,6 @@ import {
   Network,
   ScrollText,
   Settings,
-  ShieldCheck,
   Users,
   X,
 } from 'lucide-vue-next'
@@ -53,9 +52,9 @@ async function handleLogout() {
   <div class="shell">
     <aside class="sidebar" :class="{ open: mobileOpen }">
       <div class="brand">
-        <div class="brand-mark"><ShieldCheck :size="18" /></div>
+        <div class="brand-mark"><img :src="'/admin/favicon.svg'" alt="" /></div>
         <div>
-          <strong>BinERP</strong>
+          <strong>百务</strong>
           <span>网络控制台</span>
         </div>
         <button class="icon-button sidebar-close" type="button" @click="mobileOpen = false">

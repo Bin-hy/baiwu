@@ -1,0 +1,19 @@
+---
+interface Props {
+  eyebrow?: string;
+  title: string;
+  copy?: string;
+  center?: boolean;
+  dark?: boolean;
+}
+
+const { eyebrow, title, copy, center = false, dark = false } = Astro.props;
+---
+
+<div class:list={['section-heading', { center, dark }]} data-reveal>
+  <div>
+    {eyebrow && <span class:list={['eyebrow', { 'section-kicker': dark }]}>{eyebrow}</span>}
+    <h2 class="section-title">{title}</h2>
+  </div>
+  {copy && <p class="section-copy">{copy}</p>}
+</div>

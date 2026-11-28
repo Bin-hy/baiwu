@@ -1,0 +1,101 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../data/site';
+---
+
+<BaseLayout
+  title="关于百务｜百务 BAIWU"
+  description="百务寓意百务归一、经营有序。它从企业网络与身份底座出发，目标是成为统一的企业业务工作台。"
+  canonicalPath="/about/"
+>
+  <section class="page-hero">
+    <div class="container page-hero-grid">
+      <div>
+        <span class="page-kicker">About</span>
+        <h1 class="page-title">百务归一，经营有序。</h1>
+        <p class="page-lead">
+          百务不是把产品限制在财务、仓储或某个行业。它从一个统一入口出发：身份、设备、网络、业务，
+          最终收进同一个工作台。
+        </p>
+      </div>
+      <aside class="page-aside">
+        <span class="eyebrow">名字</span>
+        <strong>百务 · BAIWU</strong>
+        <p>“百务”代表企业业务的广度；“归一”代表统一身份、统一入口和统一秩序。</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <div class="about-manifesto" data-reveal>
+        <blockquote>“百务归一，经营有序。”</blockquote>
+        <p>
+          企业软件不该让员工在多个入口之间来回切换，也不该让管理员在身份、设备和网络之间手工对账。
+          百务先做统一接入底座，再向业务工作台扩展。
+        </p>
+      </div>
+      <div class="about-values">
+        <article class="about-value" data-reveal>
+          <strong>01 · 归一</strong>
+          <h3>统一入口</h3>
+          <p>身份、设备、网络和业务模块共享同一套边界，不重复造账号和权限。</p>
+        </article>
+        <article class="about-value" data-reveal>
+          <strong>02 · 有序</strong>
+          <h3>可管理的秩序</h3>
+          <p>设备准入、凭据生命周期和审计可见，减少共享密码与口头配置。</p>
+        </article>
+        <article class="about-value" data-reveal>
+          <strong>03 · 扩展</strong>
+          <h3>面向 ERP</h3>
+          <p>从企业网络开始，逐步扩展为统一的企业业务工作台，而不是一次性堆满模块。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split-grid">
+      <div class="split-sticky">
+        <span class="eyebrow">为什么从网络开始</span>
+        <h2 class="section-title" style="margin-top: 12px;">网络是业务系统的第一道边界</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          没有可信的身份和设备，ERP 模块只是更多暴露面。百务先把“谁在什么设备上接入什么网络”做清楚，
+          再在这个底座上扩展业务。
+        </p>
+      </div>
+      <div>
+        <article class="content-card">
+          <h3>现在</h3>
+          <p>面向企业的统一网络接入：macOS 客户端、OIDC、设备密钥、profile、EasyTier 网络、短期 credential 和管理端。</p>
+        </article>
+        <article class="content-card">
+          <h3>未来</h3>
+          <p>在同一身份和网络边界上扩展组织、角色、业务模块与运营视图，形成完整 ERP 工作台。</p>
+        </article>
+        <article class="content-card">
+          <h3>开源与部署</h3>
+          <p>代码和 Release 在 GitHub；后端以 GHCR 多架构镜像交付，官网部署在 Cloudflare Pages。</p>
+          <div class="download-actions" style="margin-top: 18px;">
+            <a class="button button-primary" href={site.github} target="_blank" rel="noreferrer">
+              <Icon name="external" size={16} />
+              GitHub
+            </a>
+            <a class="button button-quiet" href="/download/">
+              <Icon name="download" size={16} />
+              下载客户端
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    title="从一个入口，开始整理企业的百务。"
+    copy="先统一网络接入，再扩展业务工作台。百务会沿着这个顺序演进。"
+  />
+</BaseLayout>

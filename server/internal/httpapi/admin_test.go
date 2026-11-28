@@ -208,7 +208,7 @@ func TestAdminStaticServing(t *testing.T) {
 	body := make([]byte, 512)
 	n, _ := resp.Body.Read(body)
 	resp.Body.Close()
-	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body[:n]), "BinERP") {
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body[:n]), "百务") {
 		t.Fatalf("admin root status=%d body=%q", resp.StatusCode, string(body[:n]))
 	}
 	if contentType := resp.Header.Get("Content-Type"); !strings.Contains(contentType, "text/html") {

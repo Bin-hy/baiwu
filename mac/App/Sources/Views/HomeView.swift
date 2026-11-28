@@ -62,7 +62,7 @@ struct HomeView: View {
                 } else if !model.helperInstalled {
                     InfoBanner(
                         style: .warning,
-                        text: "BinERP Helper 未安装，当前无法建立隧道。",
+                        text: "百务 Helper 未安装，当前无法建立隧道。",
                         actionTitle: "前往设置",
                         action: onOpenSettings
                     )
