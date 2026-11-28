@@ -40,6 +40,7 @@ type Server struct {
 	mux            *http.ServeMux
 	limiter        *rateLimiter
 	dummyAdminHash string
+	profileLocks   sync.Map
 }
 
 func New(cfg *config.Config, db *store.Store) *Server {
@@ -189,6 +190,11 @@ func sameToken(a, b string) bool {
 
 func safeEqualFold(a, b string) bool {
 	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
+}
+
+func (s *Server) deviceProfileLock(deviceID string) *sync.Mutex {
+	lock, _ := s.profileLocks.LoadOrStore(deviceID, &sync.Mutex{})
+	return lock.(*sync.Mutex)
 }
 
 type rateLimiter struct {

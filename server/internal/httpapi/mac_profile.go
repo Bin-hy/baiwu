@@ -27,6 +27,23 @@ func (s *Server) macProfile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	lock := s.deviceProfileLock(device.ID)
+	lock.Lock()
+	defer lock.Unlock()
+	device, err := s.store.DeviceByID(r.Context(), device.ID)
+	if err != nil {
+		writeError(w, http.StatusForbidden, "device_forbidden", "device is not available")
+		return
+	}
+	user, err = s.store.UserByID(r.Context(), user.ID)
+	if err != nil || user.Status != "active" {
+		writeError(w, http.StatusForbidden, "user_disabled", "user is disabled")
+		return
+	}
+	if device.Status != "active" {
+		writeError(w, http.StatusForbidden, "device_"+device.Status, "device is not active")
+		return
+	}
 	if s.easytierAdmin == nil || s.signer == nil {
 		writeError(w, http.StatusServiceUnavailable, "not_ready", "credential or profile service is not configured")
 		return
