@@ -1,0 +1,9 @@
+# Caddy 站点示例：Caddy 容器通过 Docker bridge gateway 访问 host-network 的 BinERP。
+# 将 172.18.0.1 换成 Caddy 所在网络的 gateway；域名换成实际控制面域名。
+binerp.example.com {
+    encode zstd gzip
+    reverse_proxy 172.18.0.1:18082 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+    }
+}

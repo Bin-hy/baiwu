@@ -50,6 +50,17 @@ curl -fsS http://127.0.0.1:8080/healthz
 
 容器只绑定回环地址；TLS 由 Nginx/Caddy 终止，参考 `nginx.conf.example`。
 
+### EasyTier central 与 Caddy 同机
+
+如果 `easytier-web` 只监听宿主机 `127.0.0.1:11211`，普通 bridge 容器无法访问。可使用 host network：
+
+- 参考 `docker-compose.host.yml.example`
+- `HTTP_ADDR` 绑定 Docker bridge gateway，例如 `172.18.0.1:18082`
+- Caddy 站点参考 `caddy-baiwu.conf.example`，反代到同一个 gateway
+- 不要绑定 `0.0.0.0`，避免绕过 Caddy 暴露明文 HTTP
+
+如果服务器访问 GHCR 很慢，可以先用可用的 GHCR 镜像代理拉取，再通过 `.env` 的 `BINERP_IMAGE` 指向代理镜像。
+
 ## 3. 数据与备份
 
 持久化目录为命名卷 `binerp-data`，挂载到 `/data`：

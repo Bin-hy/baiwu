@@ -1,0 +1,25 @@
+# 适用于 EasyTier central 只监听宿主机 127.0.0.1，或已有 Caddy 容器反代的部署。
+# 需要把 HTTP_ADDR 和 Caddy upstream 改成实际 Docker bridge gateway。
+services:
+  binerp:
+    image: ${BINERP_IMAGE:-ghcr.io/bin-hy/baiwu:latest}
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - path: binerp.container.env
+        format: raw
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://172.18.0.1:18082/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
