@@ -1,82 +1,134 @@
-# 百务 BAIWU
+<p align="center">
+  <img src="assets/brand/baiwu-mark.svg" width="88" alt="百务 BAIWU" />
+</p>
 
-> 百务归一，经营有序。
+<h1 align="center">百务 BAIWU</h1>
 
-面向企业的统一网络与业务工作台。百务**基于 EasyTier 构建企业 VPN**，不自己实现 VPN 数据面：EasyTier 负责加密隧道、P2P/relay、TUN 和虚拟网络；百务负责 OIDC 身份、设备准入、网络与 IP 分配、短期 credential 编排、profile 签名、管理端和自动更新。
+<p align="center"><strong>百务归一，经营有序。</strong></p>
 
-员工在 macOS 原生客户端完成 OIDC 登录，控制面自动登记设备、分配网络与 IP、签发短期凭据；管理员在 Web 控制台管理网络、设备和凭据生命周期。内部工程代号仍为 `binerp`。
+<p align="center">
+  基于 EasyTier 的企业 VPN 与业务工作台<br />
+  OIDC · 设备准入 · 网络/IP 分配 · 短期凭据 · 审计 · 自动更新
+</p>
 
-当前为 MVP 实现，已打通：
+<p align="center">
+  <a href="https://github.com/Bin-hy/baiwu/releases/latest"><img src="https://img.shields.io/github/v/release/Bin-hy/baiwu?style=flat-square&color=0f766e" alt="Release" /></a>
+  <a href="https://github.com/Bin-hy/baiwu/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Bin-hy/baiwu/ci.yml?branch=main&style=flat-square&label=CI" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/EasyTier-2.7.1-2dd4bf?style=flat-square" alt="EasyTier 2.7.1" />
+  <img src="https://img.shields.io/badge/macOS-13%2B-101826?style=flat-square" alt="macOS 13+" />
+  <a href="https://www.baiwu.gataccay.com"><img src="https://img.shields.io/badge/website-baiwu.gataccay.com-0f766e?style=flat-square" alt="Website" /></a>
+</p>
 
-- 管理员本地密码登录、强制改密、OIDC 身份绑定
-- 网络注册表与 IP 池管理
-- 设备自动注册、P-256 设备签名、按设备签发/轮换/撤销 EasyTier credential
-- EasyTier 2.7 central credential API 与 gateway/proxy 编排
-- 单二进制内嵌 Vue 管理端
-- macOS 原生工作台 + 菜单栏快捷入口 + root Helper（utun、Ed25519 profile 验签、Split Tunnel）
-- universal `.pkg` 安装包、GitHub Actions 自动发布、App 内更新检查与 pkg 下载
-- 后端 GHCR 镜像、Docker Compose 部署和版本化 Release notes
-- Astro 品牌官网，部署目标 Cloudflare Pages
-- 审计、敏感值脱敏、SQLite 持久化
+<p align="center">
+  <a href="https://www.baiwu.gataccay.com">官网</a> ·
+  <a href="https://www.baiwu.gataccay.com/download/">下载 macOS 客户端</a> ·
+  <a href="https://github.com/Bin-hy/baiwu/releases">Releases</a> ·
+  <a href="deploy/README.md">部署指南</a> ·
+  <a href="mac/Packaging/README.md">打包指南</a>
+</p>
 
-尚未包含：Windows/移动客户端、Network Extension、ERP 业务模块、HA/多实例、管理员 CRUD、静默自动安装、Developer ID 公证。
+> [!IMPORTANT]
+> 百务不是 VPN 协议实现，也不是 EasyTier 的 fork。百务直接依赖 EasyTier 作为 VPN 数据面，并补齐企业接入所需的身份、设备、网络分配、凭据、信任和运维层。
 
-## 目录
+## 为什么是百务
 
-```text
-server/   Go 控制面 + 内嵌 Vue 静态资源
-web/      Vue 3 + TypeScript 管理端源码
-mac/      SwiftUI 客户端、Go Helper、构建与安装脚本
-site/     Astro 品牌官网
-assets/   归一印与 App 图标 SVG
-deploy/   容器、环境变量、systemd、反向代理示例
-specs/    spec / plan / task / checklist
-Dockerfile  后端多阶段镜像
+企业接入的问题通常不是“缺一个 VPN 客户端”，而是身份、设备、网络和凭据分散在不同地方。
+
+| 统一身份 | 可信设备 | 可控网络 |
+|----------|----------|----------|
+| 员工用公司 OIDC 登录，不再共享一套网络密码。 | 每台设备有 P-256 密钥，私钥留在 Keychain。 | 网络、CIDR/IP 池、设备 IP 和 credential 都在控制面登记。 |
+| 管理员获得可追踪的会话和设备记录。 | profile 由 Ed25519 签名，Helper 验签后建立隧道。 | 短期 credential 可轮换、撤销，并按后端 pin 信任。 |
+
+## 架构
+
+```mermaid
+flowchart LR
+    subgraph Mac["macOS 客户端"]
+        App["百务 App<br/>OIDC · 工作台 · 更新"]
+        Helper["Go Helper<br/>profile 验签 · trust pin"]
+        Core["easytier-core<br/>utun · Split Tunnel"]
+        App --- Helper
+        Helper --> Core
+    end
+
+    BFF["百务 BFF<br/>Go · Vue · SQLite<br/>身份 · 设备 · IPAM · 审计"]
+    Central["EasyTier 2.7 central<br/>gateway · credential"]
+    Proxy["EasyTier proxy"]
+    Intranet["企业内网"]
+
+    App -->|HTTPS / OIDC| BFF
+    BFF -->|central API| Central
+    Core <-->|加密隧道| Central
+    Central <--> Proxy
+    Proxy <--> Intranet
 ```
 
-## EasyTier 依赖与职责边界
-
-百务不是 VPN 协议实现，也不是 EasyTier 的 fork。项目直接依赖 [EasyTier](https://github.com/EasyTier/EasyTier) 作为企业 VPN 数据面：
-
-```text
-macOS App
-  └─ Go Helper ── easytier-core ──┐
-                                  ├─ EasyTier central / gateway / proxy
-百务 BFF（OIDC、设备、IPAM、profile）┘          │
-                                                └─ 企业内网 peer
-```
+## EasyTier 与百务的边界
 
 **EasyTier 负责：**
 
 - 加密隧道、P2P、relay、NAT 穿透和 TUN/utun
-- 虚拟网络、路由、peer 发现与网络连通性
-- Secure Mode、credential 校验和实际数据转发
+- 虚拟网络、路由、peer 发现和数据转发
+- Secure Mode、credential 校验
 - 2.7 central、gateway、proxy 节点
 
 **百务负责：**
 
-- OIDC 登录、用户身份和会话
-- 设备注册、P-256 设备密钥与请求签名
-- 网络登记、CIDR/IP 池管理和设备虚拟 IP 分配
-- 通过 EasyTier central credential API（或兼容 SSH 路径）签发/轮换/撤销短期 credential
-- Ed25519 profile 签名、Helper 验签、后端公钥 pin 和信任确认
+- OIDC 登录、用户会话和管理员身份
+- 设备注册、P-256 设备签名
+- 网络登记、CIDR/IP 池和设备虚拟 IP 分配
+- 通过 EasyTier central credential API（或兼容 SSH 路径）签发、轮换、撤销短期 credential
+- Ed25519 profile 签名、Helper 验签、后端公钥 pin 和显式信任
 - macOS 原生工作台、菜单栏、Split Tunnel、自动更新
 - 管理端、审计、凭据生命周期和多后端部署
 
-**百务解决的是“EasyTier 之上”的问题：**
-
-| 问题 | 百务的处理 |
-|------|------------|
-| 员工如何证明身份 | OIDC 登录换取用户会话 |
-| 哪台设备可以接入 | P-256 设备注册和签名 |
-| 设备拿到哪个 IP | 网络 CIDR/IP 池分配并写入签名 profile |
-| credential 如何轮换和撤销 | 每次连接签发、到期轮换、管理端撤销 |
-| 如何避免共享 network_secret | 使用设备 credential；不向客户端下发共享 secret |
-| 如何确认连接的是正确后端 | profile 验签 + 后端公钥首次 pin |
-| 管理员如何观察和追责 | 管理端设备状态、凭据和审计记录 |
-| 如何安装和升级 | universal pkg、Helper、自动更新和 GitHub Release |
-
 默认使用 EasyTier 2.7.1 central credential API；保留 EasyTier 2.6.4/SSH 管理路径用于兼容已有节点。EasyTier 的 group ACL 不被百务当作强 ACL，设备边界仍以 credential、网络隔离和主机控制为准。
+
+## 快速开始
+
+### macOS 客户端
+
+从 [最新 Release](https://github.com/Bin-hy/baiwu/releases/latest) 下载 `BinERP-macos-universal.pkg` 和 `.sha256`，双击安装，使用公司 OIDC 登录。
+
+要求 macOS 13+，同时支持 Apple Silicon 与 Intel。当前安装包未签名/未公证，首次安装可能需要在“系统设置 → 隐私与安全性”中放行。
+
+### 后端镜像
+
+```bash
+docker pull ghcr.io/bin-hy/baiwu:latest
+```
+
+完整 Compose、环境变量、EasyTier central 和 Caddy 配置见 [deploy/README.md](deploy/README.md)。
+
+## 产品能力
+
+| 能力 | 当前实现 |
+|------|----------|
+| 身份 | OIDC 登录、用户会话、管理员本地密码与 OIDC 绑定 |
+| 设备 | P-256 设备密钥、设备注册、禁用/恢复、nonce 防重放 |
+| 网络 | 网络注册表、CIDR/IP 池、自动 IP 分配、Split Tunnel |
+| 凭据 | 每次连接签发短期 credential，按设备轮换/撤销 |
+| 信任 | Ed25519 profile 验签、后端公钥 pin、显式重新信任 |
+| 管理 | 单二进制内嵌 Vue 管理端、设备/网络/凭据/审计 |
+| 交付 | universal pkg、GHCR 多架构镜像、Cloudflare Pages 官网、自动更新 |
+
+ERP 业务模块属于后续路线。当前版本交付的是“企业网络与业务工作台”底座，不把规划中的 ERP 能力写成已实现。
+
+<details>
+<summary><strong>仓库结构</strong></summary>
+
+```text
+server/   Go 控制面 + 内嵌 Vue 管理端
+web/      Vue 3 + TypeScript 管理端源码
+mac/      SwiftUI 客户端、Go Helper、构建与安装脚本
+site/     Astro 品牌官网
+assets/   归一印与 App 图标 SVG
+deploy/   Compose、环境变量、systemd、Caddy/Nginx 示例
+specs/    spec / plan / task / checklist
+Dockerfile  后端多阶段镜像
+```
+
+</details>
 
 ## 1. 构建
 
