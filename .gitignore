@@ -1,0 +1,12 @@
+.env
+data/
+bin/
+server/bin/
+server/webdist/*
+!server/webdist/.gitkeep
+web/node_modules/
+web/dist/
+mac/build/
+mac/DerivedData/
+.DS_Store
+*.log
