@@ -169,10 +169,14 @@ jobs:
         shell: pwsh
         run: |
           $msi = Get-ChildItem windows/dist/*.msi | Select-Object -First 1
-          Start-Process msiexec.exe -ArgumentList @('/i', $msi.FullName, '/qn', '/norestart') -Wait -PassThru | ForEach-Object { if ($_.ExitCode -ne 0) { throw "MSI install failed" } }
+          $install = Start-Process msiexec.exe -ArgumentList @('/i', $msi.FullName, '/qn', '/norestart') -Wait -PassThru
+          Write-Host "installer exit=$($install.ExitCode)"
+          if ($install.ExitCode -notin @(0, 3010, 1641)) { throw "MSI install failed: $($install.ExitCode)" }
           $service = Get-Service -Name BAIWUService -ErrorAction Stop
           if ($service.Status -ne 'Running') { throw "BAIWUService is not running" }
-          Start-Process msiexec.exe -ArgumentList @('/x', $msi.FullName, '/qn', '/norestart') -Wait
+          $uninstall = Start-Process msiexec.exe -ArgumentList @('/x', $msi.FullName, '/qn', '/norestart') -Wait -PassThru
+          Write-Host "uninstaller exit=$($uninstall.ExitCode)"
+          if ($uninstall.ExitCode -notin @(0, 3010, 1641)) { throw "MSI uninstall failed: $($uninstall.ExitCode)" }
           if (Get-Service -Name BAIWUService -ErrorAction SilentlyContinue) { throw "BAIWUService survived uninstall" }
 
   windows-arm64:
