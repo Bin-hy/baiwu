@@ -477,5 +477,7 @@ find "$APP_SRC/Sources" -name '*.swift' -print | sort
 - 结果：`BinERPApp` 只保留 `MenuBarExtra` 场景；`AppDelegate` 在启动时创建唯一主窗口，`MainWindowBridge` 负责关闭隐藏、Dock/菜单重开、全屏和最小尺寸。
 - `RootView` 仍由 `NSHostingController` 承载，所有 SwiftUI 页面、AppModel 和 Helper 逻辑保持不变。
 - `MainWindowAccessor` 不再需要，已移除。
+- Helper 的 EasyTier core 使用独立本地端口：监听 `127.0.0.1:13020`、RPC `127.0.0.1:15889`，避免与 root 运行的 POC EasyTier 端口冲突。
+- 连接成功后重置 App 的 credential/network/IP 比较基线，避免把本次签发误判为管理员轮换。
 
 该调整只影响窗口创建方式，不改变 spec 的单窗口、关闭不退出、Dock/菜单栏重开和全屏行为。

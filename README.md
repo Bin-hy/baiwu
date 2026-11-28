@@ -172,6 +172,7 @@ sudo ./mac/uninstall-helper.sh
 - 管理员禁用、撤销、切换网络、清空 credential 或修改 IP 后，客户端在下一次 10 秒状态轮询时停止隧道并提示，不自动重连。
 - Helper 仅允许控制台登录用户、root 与 admin 组本地用户连接，socket 为 `root:staff 660`。
 - 主窗口支持原生全屏、窗口缩放和单窗口模式；设置页内嵌在主窗口中。
+- Helper 的 EasyTier core 使用 `127.0.0.1:13020`（listener）和 `127.0.0.1:15889`（RPC），避免与机器上其他 EasyTier 实例冲突。
 - ad-hoc 重新构建后，macOS 可能要求重新授权 Keychain 中的会话/设备密钥。
 
 ## 5. 部署

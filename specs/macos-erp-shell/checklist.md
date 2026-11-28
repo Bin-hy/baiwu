@@ -106,3 +106,14 @@
 - 真实 EasyTier 网络的连接成功、禁用/撤销/切网 10 秒停止。
 - 从 Dock 图标点击重开（已验证 Dock 图标存在和菜单栏重开）。
 - Cmd+Q 快捷键（已验证菜单栏退出；osascript quit 在系统授权面板后出现挂起，未复现为产品功能阻塞）。
+
+## 追加验收（2026-11-28 20:25）
+
+- 网络管理 SSH 已改为 `cloudsh`，`/api/profile` 返回 200，credential 签发成功。
+- 根因修复：正式 Helper 的 EasyTier core 改用独立本地端口（listener 13020、RPC 15889），避免与 root 运行的 POC EasyTier 冲突。
+- 根因修复：App 在自身连接成功后重置状态比较基线，避免把本次新 credential 误判为管理员轮换而主动断开。
+- Helper 状态：`running=true, ready=true`。
+- utun 地址：`10.14.0.5/16`。
+- `ping 10.14.0.1`：2/2 收到，平均 40ms。
+- `http://10.14.0.1/`：HTTP 308，内网可达。
+- 默认路由仍为 `en0`，Split Tunnel 生效。
