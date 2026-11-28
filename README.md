@@ -134,6 +134,22 @@ set +a
 
 控制面不保存 network_secret，也不会在 credential 签发失败时降级为共享密码。
 
+### 可选：2.7 central credential API
+
+如果已部署 EasyTier 2.7 `easytier-web` central mode，可以不再 SSH 到管理节点：
+
+```bash
+export EASYTIER_CENTRAL_URL=https://et-web.internal:11211
+export EASYTIER_CENTRAL_USERNAME=binerp-service
+export EASYTIER_CENTRAL_PASSWORD=...
+```
+
+- 三项必须同时配置；留空则使用 SSH。
+- central 中必须存在与 BinERP 网络 `network_name` 同名的网络。
+- 2.7 当前 credential API 不支持 ACL group；BinERP 的 group 字段在该模式下不会下发。
+- 2.7 会持有 credential/network secret；该服务应只监听管理网/回环，并通过 TLS 反向代理暴露。
+- 需要专用 easytier-web 服务账号；当前版本没有服务 Token，adapter 使用用户名/密码建立会话并自动重登录。
+
 ## 4. macOS 安装
 
 1. 把 `BinERP.app` 拖入“应用程序”。

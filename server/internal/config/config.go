@@ -24,6 +24,9 @@ type Config struct {
 	DefaultNetworkID      string
 	ProfileKeyPath        string
 	AuditRetentionDays    int
+	EasyTierCentralURL    string
+	EasyTierCentralUser   string
+	EasyTierCentralPass   string
 
 	AdminSessionTTLHours int
 	UserSessionTTLHours  int
@@ -49,6 +52,9 @@ func Load() (*Config, error) {
 		DefaultNetworkID:      os.Getenv("DEFAULT_NETWORK_ID"),
 		ProfileKeyPath:        env("PROFILE_KEY_PATH", "data/profile.key"),
 		AuditRetentionDays:    envInt("AUDIT_RETENTION_DAYS", 90),
+		EasyTierCentralURL:    strings.TrimRight(strings.TrimSpace(os.Getenv("EASYTIER_CENTRAL_URL")), "/"),
+		EasyTierCentralUser:   strings.TrimSpace(os.Getenv("EASYTIER_CENTRAL_USERNAME")),
+		EasyTierCentralPass:   os.Getenv("EASYTIER_CENTRAL_PASSWORD"),
 		AdminSessionTTLHours:  envInt("ADMIN_SESSION_TTL_HOURS", 8),
 		UserSessionTTLHours:   envInt("USER_SESSION_TTL_HOURS", 8),
 		CookieSecure:          envBool("COOKIE_SECURE", appEnv == "prod"),
@@ -61,6 +67,15 @@ func Load() (*Config, error) {
 	}
 	if cfg.OIDCMacRedirect == "" || cfg.OIDCAdminRedirect == "" {
 		return nil, fmt.Errorf("OIDC redirects are required")
+	}
+	centralValues := 0
+	for _, value := range []string{cfg.EasyTierCentralURL, cfg.EasyTierCentralUser, cfg.EasyTierCentralPass} {
+		if value != "" {
+			centralValues++
+		}
+	}
+	if centralValues != 0 && centralValues != 3 {
+		return nil, fmt.Errorf("EASYTIER_CENTRAL_URL, EASYTIER_CENTRAL_USERNAME and EASYTIER_CENTRAL_PASSWORD must be configured together")
 	}
 	if err := os.MkdirAll(filepath.Dir(cfg.DBPath), 0o700); err != nil {
 		return nil, fmt.Errorf("create db dir: %w", err)

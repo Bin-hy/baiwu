@@ -95,6 +95,19 @@ func main() {
 		log.Fatal(err)
 	}
 
+	var easytierAdmin easytier.Admin
+	if cfg.EasyTierCentralURL != "" {
+		central, err := easytier.NewCentralHTTP(cfg.EasyTierCentralURL, cfg.EasyTierCentralUser, cfg.EasyTierCentralPass)
+		if err != nil {
+			log.Fatalf("configure EasyTier central adapter: %v", err)
+		}
+		easytierAdmin = central
+		log.Printf("EasyTier admin adapter: central (%s)", cfg.EasyTierCentralURL)
+	} else {
+		easytierAdmin = easytier.NewSSH()
+		log.Printf("EasyTier admin adapter: SSH")
+	}
+
 	adminCount, err := db.CountAdmins(context.Background())
 	if err != nil {
 		log.Fatal(err)
@@ -120,7 +133,7 @@ func main() {
 	handler := httpapi.NewWithDeps(cfg, db, httpapi.Deps{
 		OIDC:          oidcService,
 		Signer:        signer,
-		EasytierAdmin: easytier.NewSSH(),
+		EasytierAdmin: easytierAdmin,
 	})
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
