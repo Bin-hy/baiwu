@@ -15,7 +15,9 @@ import (
 
 	"github.com/binhy/binerp/server/internal/auth"
 	"github.com/binhy/binerp/server/internal/config"
+	"github.com/binhy/binerp/server/internal/easytier"
 	"github.com/binhy/binerp/server/internal/httpapi"
+	"github.com/binhy/binerp/server/internal/profile"
 	"github.com/binhy/binerp/server/internal/store"
 )
 
@@ -36,6 +38,20 @@ func main() {
 		return
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "gen-profile-key" {
+		path := "data/profile.key"
+		if len(os.Args) > 2 {
+			path = os.Args[2]
+		}
+		publicKey, err := profile.Generate(path)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Println(publicKey)
+		return
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatal(err)
@@ -46,6 +62,22 @@ func main() {
 	}
 	defer db.Close()
 
+	signer, err := profile.Load(cfg.ProfileKeyPath)
+	if err != nil {
+		log.Fatalf("load profile signer (run bin-erp gen-profile-key first): %v", err)
+	}
+	oidcService, err := auth.NewOIDC(context.Background(), cfg.OIDCIssuer, cfg.OIDCClientID, cfg.OIDCClientSecret, cfg.OIDCMacRedirect, cfg.OIDCScopes)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	adminCount, err := db.CountAdmins(context.Background())
+	if err != nil {
+		log.Fatal(err)
+	}
+	if adminCount == 0 && cfg.AdminSeedPasswordHash == "" {
+		log.Fatal("ADMIN_SEED_PASSWORD_HASH is required for an empty database")
+	}
 	if cfg.AdminSeedPasswordHash != "" {
 		created, err := db.SeedAdmin(context.Background(), cfg.AdminSeedUsername, cfg.AdminSeedPasswordHash)
 		if err != nil {
@@ -56,10 +88,14 @@ func main() {
 		}
 	}
 
-	mux := httpapi.New(cfg, db)
+	handler := httpapi.NewWithDeps(cfg, db, httpapi.Deps{
+		OIDC:          oidcService,
+		Signer:        signer,
+		EasytierAdmin: easytier.NewSSH(),
+	})
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           mux.Handler(),
+		Handler:           handler.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {

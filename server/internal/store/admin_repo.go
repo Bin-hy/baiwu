@@ -142,3 +142,9 @@ func (s *Store) PurgeExpiredSessions(ctx context.Context) error {
 	_, err := s.DB.ExecContext(ctx, `DELETE FROM user_sessions WHERE expires_at <= ?`, now())
 	return err
 }
+
+func (s *Store) CountAdmins(ctx context.Context) (int, error) {
+	var count int
+	err := s.DB.QueryRowContext(ctx, `SELECT COUNT(1) FROM admins`).Scan(&count)
+	return count, err
+}

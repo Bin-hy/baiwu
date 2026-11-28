@@ -12,30 +12,49 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/binhy/binerp/server/internal/auth"
 	"github.com/binhy/binerp/server/internal/config"
+	"github.com/binhy/binerp/server/internal/easytier"
 	"github.com/binhy/binerp/server/internal/network"
+	"github.com/binhy/binerp/server/internal/profile"
 	"github.com/binhy/binerp/server/internal/store"
 )
+
+type Deps struct {
+	OIDC          *auth.OIDCService
+	Signer        *profile.Signer
+	EasytierAdmin easytier.Admin
+}
 
 type contextKey string
 
 const requestIDKey contextKey = "request_id"
 
 type Server struct {
-	cfg      *config.Config
-	store    *store.Store
-	networks *network.Service
-	mux      *http.ServeMux
-	limiter  *rateLimiter
+	cfg           *config.Config
+	store         *store.Store
+	networks      *network.Service
+	oidc          *auth.OIDCService
+	signer        *profile.Signer
+	easytierAdmin easytier.Admin
+	mux           *http.ServeMux
+	limiter       *rateLimiter
 }
 
 func New(cfg *config.Config, db *store.Store) *Server {
+	return NewWithDeps(cfg, db, Deps{})
+}
+
+func NewWithDeps(cfg *config.Config, db *store.Store, deps Deps) *Server {
 	s := &Server{
-		cfg:      cfg,
-		store:    db,
-		networks: &network.Service{Store: db},
-		mux:      http.NewServeMux(),
-		limiter:  newRateLimiter(10, time.Minute),
+		cfg:           cfg,
+		store:         db,
+		networks:      &network.Service{Store: db},
+		oidc:          deps.OIDC,
+		signer:        deps.Signer,
+		easytierAdmin: deps.EasytierAdmin,
+		mux:           http.NewServeMux(),
+		limiter:       newRateLimiter(10, time.Minute),
 	}
 	s.routes()
 	return s
@@ -47,6 +66,13 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /healthz", s.health)
+	s.mux.HandleFunc("GET /api/auth/start", s.macAuthStart)
+	s.mux.HandleFunc("POST /api/auth/callback", s.macAuthCallback)
+	s.mux.HandleFunc("POST /api/logout", s.macLogout)
+	s.mux.HandleFunc("POST /api/devices/register", s.macRegisterDevice)
+	s.mux.HandleFunc("GET /api/profile", s.macProfile)
+	s.mux.HandleFunc("GET /api/profile/public-key", s.macProfilePublicKey)
+	s.mux.HandleFunc("GET /api/device/status", s.macDeviceStatus)
 	s.mux.HandleFunc("POST /admin/api/login", s.adminLogin)
 	s.mux.HandleFunc("POST /admin/api/logout", s.adminLogout)
 	s.mux.HandleFunc("GET /admin/api/me", s.adminMe)
@@ -56,6 +82,15 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /admin/api/networks/{id}", s.adminGetNetwork)
 	s.mux.HandleFunc("PATCH /admin/api/networks/{id}", s.adminUpdateNetwork)
 	s.mux.HandleFunc("DELETE /admin/api/networks/{id}", s.adminDeleteNetwork)
+	s.mux.HandleFunc("GET /admin/api/devices", s.adminListDevices)
+	s.mux.HandleFunc("PATCH /admin/api/devices/{id}", s.adminUpdateDevice)
+	s.mux.HandleFunc("POST /admin/api/devices/{id}/rotate", s.adminRotateDevice)
+	s.mux.HandleFunc("POST /admin/api/devices/{id}/revoke", s.adminRevokeDevice)
+	s.mux.HandleFunc("POST /admin/api/devices/{id}/toggle", s.adminToggleDevice)
+	s.mux.HandleFunc("GET /admin/api/users", s.adminListUsers)
+	s.mux.HandleFunc("POST /admin/api/users/{id}/toggle", s.adminToggleUser)
+	s.mux.HandleFunc("GET /admin/api/audits", s.adminListAudits)
+	s.mux.HandleFunc("GET /admin/api/overview", s.adminOverview)
 	s.mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/", http.StatusFound)
 	})

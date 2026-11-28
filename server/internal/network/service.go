@@ -2,6 +2,7 @@ package network
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -9,6 +10,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/binhy/binerp/server/internal/store"
 )
@@ -18,6 +20,87 @@ var sshPattern = regexp.MustCompile(`^[A-Za-z0-9_.@:-]{1,128}$`)
 
 type Service struct {
 	Store *store.Store
+}
+
+func (s *Service) AssignDeviceToNetwork(ctx context.Context, deviceID string, network store.Network) (string, error) {
+	return s.assignDeviceIP(ctx, deviceID, network, "")
+}
+
+func (s *Service) AssignDeviceToNetworkIP(ctx context.Context, deviceID string, network store.Network, requested string) (string, error) {
+	return s.assignDeviceIP(ctx, deviceID, network, requested)
+}
+
+func (s *Service) assignDeviceIP(ctx context.Context, deviceID string, network store.Network, requested string) (string, error) {
+	tx, err := s.Store.DB.BeginTx(ctx, &sql.TxOptions{})
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+
+	var existing string
+	if err := tx.QueryRowContext(ctx, `SELECT id FROM devices WHERE id = ?`, deviceID).Scan(&existing); err != nil {
+		return "", err
+	}
+	prefix, err := netip.ParsePrefix(network.CIDR)
+	if err != nil || !prefix.Addr().Is4() {
+		return "", fmt.Errorf("invalid network cidr")
+	}
+	start, err := netip.ParseAddr(network.PoolStart)
+	if err != nil || !start.Is4() || !prefix.Contains(start) {
+		return "", fmt.Errorf("invalid pool start")
+	}
+	end, err := netip.ParseAddr(network.PoolEnd)
+	if err != nil || !end.Is4() || !prefix.Contains(end) || start.Compare(end) > 0 {
+		return "", fmt.Errorf("invalid pool end")
+	}
+	used := map[netip.Addr]bool{}
+	rows, err := tx.QueryContext(ctx, `SELECT ipv4 FROM devices WHERE network_id = ? AND id <> ? AND ipv4 IS NOT NULL`, network.ID, deviceID)
+	if err != nil {
+		return "", err
+	}
+	for rows.Next() {
+		var raw string
+		if err := rows.Scan(&raw); err != nil {
+			rows.Close()
+			return "", err
+		}
+		if parsed, err := netip.ParsePrefix(raw); err == nil {
+			used[parsed.Addr()] = true
+		}
+	}
+	rows.Close()
+
+	var selected netip.Addr
+	if requested != "" {
+		addr, err := netip.ParseAddr(requested)
+		if err != nil || !addr.Is4() || !prefix.Contains(addr) || addr.Compare(start) < 0 || addr.Compare(end) > 0 {
+			return "", fmt.Errorf("requested ip is outside pool")
+		}
+		if used[addr] {
+			return "", fmt.Errorf("requested ip is already in use")
+		}
+		selected = addr
+	} else {
+		for candidate := start; candidate.Compare(end) <= 0; candidate = candidate.Next() {
+			if !used[candidate] {
+				selected = candidate
+				break
+			}
+		}
+	}
+	if !selected.IsValid() {
+		return "", fmt.Errorf("ip pool exhausted")
+	}
+	ones := prefix.Bits()
+	ipv4 := fmt.Sprintf("%s/%d", selected, ones)
+	if _, err := tx.ExecContext(ctx, `UPDATE devices SET network_id = ?, ipv4 = ?, updated_at = ? WHERE id = ?`,
+		network.ID, ipv4, time.Now().Unix(), deviceID); err != nil {
+		return "", err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", err
+	}
+	return ipv4, nil
 }
 
 func (s *Service) List(ctx context.Context) ([]store.Network, error) {
