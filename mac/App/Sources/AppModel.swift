@@ -308,6 +308,7 @@ final class AppModel: ObservableObject {
             if let version = response.version {
                 helperVersion = version
             }
+            resetConnectionComparison()
             if response.ready {
                 controlNotice = ""
                 message = "已连接"
@@ -474,6 +475,12 @@ final class AppModel: ObservableObject {
                 message = error.localizedDescription
             }
         }
+    }
+
+    private func resetConnectionComparison() {
+        comparisonNetworkID = ""
+        comparisonIPv4 = ""
+        comparisonCredentialID = ""
     }
 
     private func stopTunnel() async {
