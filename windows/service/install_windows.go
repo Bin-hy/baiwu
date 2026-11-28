@@ -18,6 +18,7 @@ func installService() error {
 	if err != nil {
 		return err
 	}
+	binaryPath := `"` + exe + `"`
 	manager, err := mgr.Connect()
 	if err != nil {
 		return err
@@ -30,14 +31,14 @@ func installService() error {
 		time.Sleep(500 * time.Millisecond)
 		config, configErr := service.Config()
 		if configErr == nil {
-			config.BinaryPathName = exe
+			config.BinaryPathName = binaryPath
 			config.DisplayName = serviceDisplay
 			config.StartType = mgr.StartAutomatic
 			_ = service.UpdateConfig(config)
 		}
 		service.Close()
 	} else {
-		service, err = manager.CreateService(serviceName, exe, mgr.Config{
+		service, err = manager.CreateService(serviceName, binaryPath, mgr.Config{
 			DisplayName: serviceDisplay,
 			Description: "BAIWU privileged tunnel service (profile verification and EasyTier core)",
 			StartType:   mgr.StartAutomatic,
