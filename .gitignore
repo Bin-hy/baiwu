@@ -2,11 +2,13 @@
 data/
 bin/
 server/bin/
-server/webdist/*
-!server/webdist/.gitkeep
+server/webdist/dist/*
+!server/webdist/dist/.gitkeep
 web/node_modules/
 web/dist/
 mac/build/
 mac/DerivedData/
 .DS_Store
 *.log
+
+mac/Helper/helper
