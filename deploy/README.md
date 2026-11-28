@@ -10,8 +10,8 @@
 每次推送 `v*` tag 时，`.github/workflows/release.yml` 会构建并推送：
 
 ```text
-ghcr.io/bin-hy/baiwu:v0.2.4
-ghcr.io/bin-hy/baiwu:0.2.4
+ghcr.io/bin-hy/baiwu:v0.3.0
+ghcr.io/bin-hy/baiwu:0.3.0
 ghcr.io/bin-hy/baiwu:latest
 ```
 
@@ -91,7 +91,7 @@ docker compose up -d
 固定版本时在 `.env` 或 shell 设置：
 
 ```bash
-BINERP_IMAGE=ghcr.io/bin-hy/baiwu:v0.2.4 docker compose up -d
+BINERP_IMAGE=ghcr.io/bin-hy/baiwu:v0.3.0 docker compose up -d
 ```
 
 ## 4. GitHub Actions 配置

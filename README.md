@@ -249,7 +249,7 @@ Cloudflare Pages 的 Root directory 填 `site`，Build command 填 `npm ci && np
 每次 `v*` 发布都会推送后端镜像：
 
 ```text
-ghcr.io/bin-hy/baiwu:v0.2.4
+ghcr.io/bin-hy/baiwu:v0.3.0
 ghcr.io/bin-hy/baiwu:latest
 ```
 
@@ -311,8 +311,8 @@ SSH 身份放在服务用户 home：
 发布前编写 `.github/release-notes/v<version>.md`，然后推送 tag：
 
 ```bash
-git tag v0.2.4
-git push origin v0.2.4
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 workflow 会同时构建后端多架构镜像和 macOS pkg，二者成功后创建 GitHub Release；Release notes 从版本文件读取。

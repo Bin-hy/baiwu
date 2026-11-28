@@ -26,14 +26,14 @@ export const nav = [
 ] as const;
 
 export const fallbackRelease = {
-  version: '0.2.4',
-  tag: 'v0.2.4',
+  version: '0.3.0',
+  tag: 'v0.3.0',
   publishedAt: '2026-11-28',
-  releaseURL: 'https://github.com/Bin-hy/baiwu/releases/tag/v0.2.4',
+  releaseURL: 'https://github.com/Bin-hy/baiwu/releases/tag/v0.3.0',
   pkgURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.2.4/BinERP-macos-universal.pkg',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.3.0/BinERP-macos-universal.pkg',
   shaURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.2.4/BinERP-macos-universal.pkg.sha256',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.3.0/BinERP-macos-universal.pkg.sha256',
 } as const;
 
 export const footerLinks = [
