@@ -1,0 +1,26 @@
+[Unit]
+Description=BinERP EasyTier access control plane
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=binerp
+Group=binerp
+WorkingDirectory=/var/lib/binerp
+Environment=HOME=/var/lib/binerp
+EnvironmentFile=/etc/binerp/binerp.env
+ExecStart=/usr/local/bin/bin-erp
+Restart=on-failure
+RestartSec=3
+UMask=0027
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/binerp
+StateDirectory=binerp
+StateDirectoryMode=0750
+
+[Install]
+WantedBy=multi-user.target

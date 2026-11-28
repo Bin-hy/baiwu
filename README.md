@@ -1,0 +1,252 @@
+# BinERP
+
+面向企业的 EasyTier 一键接入控制面：员工在 macOS 菜单栏客户端完成 OIDC 登录，控制面自动登记设备、分配网络与 IP、签发短期凭据；管理员在 Web 控制台管理网络、设备和凭据生命周期。
+
+当前为 MVP 实现，已打通：
+
+- 管理员本地密码登录、强制改密、OIDC 身份绑定
+- 网络注册表与 IP 池管理
+- 设备自动注册、P-256 设备签名、按设备签发/轮换/撤销 EasyTier credential
+- 单二进制内嵌 Vue 管理端
+- macOS SwiftUI 菜单栏客户端 + root Helper（utun、Ed25519 profile 验签、Split Tunnel）
+- 审计、敏感值脱敏、SQLite 持久化
+
+尚未包含：Windows/移动客户端、Network Extension、HA/多实例、管理员 CRUD、自动更新、Developer ID 公证。
+
+## 目录
+
+```text
+server/   Go 控制面 + 内嵌 Vue 静态资源
+web/      Vue 3 + TypeScript 管理端源码
+mac/      SwiftUI 客户端、Go Helper、构建与安装脚本
+specs/    spec / plan / task / checklist
+deploy/   环境变量、systemd、反向代理示例
+```
+
+## 1. 构建
+
+### 控制面
+
+先构建前端，再构建 Go 二进制（Go 使用 `embed` 打包 `server/webdist/dist`）。
+
+```bash
+cd web
+npm ci
+npm run build
+
+cd ../server
+go build -trimpath -o bin/bin-erp ./cmd/bin-erp
+```
+
+### macOS 客户端
+
+```bash
+cd mac
+./build.sh
+```
+
+产物：
+
+```text
+mac/build/BinERP.app
+mac/build/easytier-helper
+```
+
+产物为 ad-hoc 签名，仅用于内部试点。若设置了 `EASYTIER_CORE`，构建脚本会把它复制到 `mac/build/easytier-core`：
+
+```bash
+EASYTIER_CORE=/path/to/easytier-core ./build.sh
+```
+
+## 2. 配置
+
+环境变量见 `deploy/binerp.env.example`。最少需要：
+
+```bash
+export APP_BASE_URL="https://binerp.example.com"
+export HTTP_ADDR="127.0.0.1:8080"
+export DB_PATH="/var/lib/binerp/data/binerp.db"
+export OIDC_ISSUER_URL="https://cobotrix.example.com"
+export OIDC_CLIENT_ID="app_xxx"
+export OIDC_CLIENT_SECRET="..."
+export OIDC_MAC_REDIRECT_URL="http://127.0.0.1:53682/callback"
+export OIDC_ADMIN_REDIRECT_URL="https://binerp.example.com/admin/api/oidc/callback"
+export PROFILE_KEY_PATH="/var/lib/binerp/data/profile.key"
+```
+
+OIDC 客户端需要登记两个回调：
+
+- Mac 登录：`http://127.0.0.1:53682/callback`
+- 管理员绑定：`https://<控制面域名>/admin/api/oidc/callback`
+
+身份提供方若只接受 HTTPS 回调，管理员绑定必须走正式 HTTPS 域名。Mac 客户端使用 loopback HTTP，这是 OIDC 原生应用规范允许的形式。
+
+### 初始化密钥与管理员
+
+```bash
+cd server
+
+# 生成 profile Ed25519 签名私钥，输出对应公钥
+./bin/bin-erp gen-profile-key /var/lib/binerp/data/profile.key
+
+# 生成管理员 Argon2id 哈希
+printf '%s\n' 'your-strong-password' | ./bin/bin-erp hash-password
+```
+
+把输出的哈希写入 `ADMIN_SEED_PASSWORD_HASH`。首次启动且 `admins` 为空时会创建种子管理员；首次登录强制改密。
+
+> `PROFILE_KEY_PATH` 必须持久化并限制为 600。丢失后需要重新生成并重装所有 Helper，否则旧 Helper 会拒绝新 profile。
+
+## 3. 启动
+
+```bash
+cd server
+set -a
+source /etc/binerp/binerp.env
+set +a
+./bin/bin-erp
+```
+
+管理端：`https://<控制面域名>/admin/`
+
+首次进入：
+
+1. 用种子管理员登录并修改密码。
+2. 在“设置”中绑定 yufu OIDC 身份（可选，用于审计关联）。
+3. 在“网络”中登记已部署的 EasyTier 网络：网络名、入口 peer、管理 SSH、CLI、CIDR、IP 池、就绪地址。
+4. 未设置 `DEFAULT_NETWORK_ID` 时，新设备自动分配到第一个启用网络。
+
+### 管理节点要求
+
+控制面通过 SSH 执行每条网络的 `AdminCLI`，例如：
+
+```text
+/usr/local/bin/easytier-cli -p 127.0.0.1:15888
+```
+
+要求：
+
+- `AdminSSH` 是控制面用户 `~/.ssh/config` 中可用的 Host 别名，已配置免密密钥和 known_hosts。
+- EasyTier 管理节点已启用 Secure Mode，并以 credential 模式运行。
+- 节点启动参数包含管理员公钥文件（`--credential-file`），能即时信任控制面新签发的 credential。
+- `easytier-cli credential generate/revoke` 可用。
+- 网络 admin 节点的 `group` 与控制台登记的一致。
+
+控制面不保存 network_secret，也不会在 credential 签发失败时降级为共享密码。
+
+## 4. macOS 安装
+
+1. 把 `BinERP.app` 拖入“应用程序”。
+2. ad-hoc 应用首次打开会被 Gatekeeper 拦截：右键“打开”，或在“系统设置 → 隐私与安全性”中允许。
+3. 安装 Helper（需要一次管理员授权）：
+
+```bash
+sudo ./mac/install-helper.sh \
+  --server https://binerp.example.com \
+  --core ./mac/build/easytier-core
+```
+
+`--core` 可省略，但目标路径 `/usr/local/libexec/binerp/easytier-core` 必须已存在。安装脚本会从控制面 `/api/profile/public-key` 获取 profile 公钥。
+
+Apple Silicon 与 Intel 的 App/Helper 均为 universal 构建；`easytier-core` 需要自行提供对应架构版本。
+
+4. 打开 App，在“设置”中确认服务地址，点击“登录公司账号”，完成浏览器 OIDC 登录。
+5. 登录成功后自动注册设备并连接。菜单栏显示当前网络与虚拟 IP。
+
+卸载：
+
+```bash
+sudo ./mac/uninstall-helper.sh
+```
+
+会删除 LaunchDaemon、socket、Helper、配置和日志，不删除 App 与用户 Keychain。
+
+### 客户端行为
+
+- 设备私钥：CryptoKit P-256，私钥只存 Keychain；设备 ID 由公钥哈希派生。
+- profile：服务端 Ed25519 签名，Helper 校验签名、版本、设备 ID、到期时间。
+- credential：只在内存与子进程环境 `ET_CREDENTIAL` 中使用，不写入 TOML、日志或磁盘。
+- 路由：只导入 EasyTier 网络路由，不接管默认路由，不修改系统 DNS。
+- 管理员禁用、撤销、切换网络、清空 credential 或修改 IP 后，客户端在下一次 10 秒状态轮询时停止隧道并提示，不自动重连。
+- Helper 仅允许控制台登录用户、root 与 admin 组本地用户连接，socket 为 `root:staff 660`。
+
+## 5. 部署
+
+`deploy/` 提供：
+
+- `binerp.env.example`：完整环境变量说明
+- `binerp.service`：systemd 单元
+- `nginx.conf.example`：TLS 反向代理
+
+部署要点：
+
+```bash
+sudo install -d -m 750 -o binerp -g binerp /var/lib/binerp/data
+sudo install -m 600 -o binerp -g binerp binerp.env /etc/binerp/binerp.env
+sudo install -m 755 bin-erp /usr/local/bin/bin-erp
+sudo systemctl daemon-reload
+sudo systemctl enable --now binerp
+```
+
+SSH 身份放在服务用户 home：
+
+```text
+/var/lib/binerp/.ssh/config
+/var/lib/binerp/.ssh/id_ed25519
+/var/lib/binerp/.ssh/known_hosts
+```
+
+权限 600/700。反向代理终止 TLS，控制面只监听 `127.0.0.1:8080`。
+
+## 6. 备份与恢复
+
+业务数据在 SQLite（WAL）与 profile 私钥中。credential secret 不在数据库中。
+
+备份：
+
+```bash
+sqlite3 /var/lib/binerp/data/binerp.db ".backup '/backup/binerp-$(date +%F).db'"
+install -m 600 /var/lib/binerp/data/profile.key /backup/profile.key
+```
+
+恢复：
+
+```bash
+sudo systemctl stop binerp
+cp /backup/binerp-YYYY-MM-DD.db /var/lib/binerp/data/binerp.db
+rm -f /var/lib/binerp/data/binerp.db-wal /var/lib/binerp/data/binerp.db-shm
+cp /backup/profile.key /var/lib/binerp/data/profile.key
+sudo chown binerp:binerp /var/lib/binerp/data/binerp.db /var/lib/binerp/data/profile.key
+sudo chmod 600 /var/lib/binerp/data/profile.key
+sudo systemctl start binerp
+```
+
+恢复后，数据库中记录的 credential 与实际 EasyTier 节点可能短暂不一致；设备下次连接会签发新 credential 并撤销旧记录。需要立即清理时，在管理端对设备执行“轮换”。
+
+## 7. 测试
+
+```bash
+cd server
+go test ./...
+go vet ./...
+
+cd ../web
+npm run check
+npm run build
+
+cd ../mac/Helper
+go test ./...
+```
+
+服务端集成测试覆盖：管理员登录/CSRF、网络校验、Mac 设备注册与签名 profile、设备禁用、OIDC 绑定回调、静态资源 SPA 回退。
+
+## 8. 已知限制
+
+- Secure Mode 的 group ACL 在 EasyTier 上游仍存在数据包身份可伪造问题（issue #2893），本轮只依赖设备 credential 与网络隔离，不把 group 当强 ACL。
+- 管理员本地密码仍是主登录方式；OIDC 仅用于身份绑定与审计。
+- 凭据在每次连接时轮换，profile 有效期 1 小时；不做后台定时轮换。
+- 不做管理员 CRUD、角色、TOTP、自动审批。
+- 不做 Network Extension；Helper 需要 root LaunchDaemon 和一次安装授权。
+- 不做 Developer ID/公证；正式外部分发前需要签名与公证。ad-hoc 重新构建后，macOS 可能要求重新授权 Keychain 设备密钥。
+- 不做 HA、多实例、Postgres、Redis。
+- 不做 Windows 客户端；协议与服务端已为后续客户端保留。
