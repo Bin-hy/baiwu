@@ -7,7 +7,7 @@
 <p align="center"><strong>百务归一，经营有序。</strong></p>
 
 <p align="center">
-  基于 EasyTier 的企业 VPN 与业务工作台<br />
+  基于 EasyTier 与 yufu 的企业 VPN 与业务工作台<br />
   OIDC · 设备准入 · 网络/IP 分配 · 短期凭据 · 审计 · 自动更新
 </p>
 
@@ -15,6 +15,7 @@
   <a href="https://github.com/Bin-hy/baiwu/releases/latest"><img src="https://img.shields.io/github/v/release/Bin-hy/baiwu?style=flat-square&color=0f766e" alt="Release" /></a>
   <a href="https://github.com/Bin-hy/baiwu/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Bin-hy/baiwu/ci.yml?branch=main&style=flat-square&label=CI" alt="CI" /></a>
   <img src="https://img.shields.io/badge/EasyTier-2.7.1-2dd4bf?style=flat-square" alt="EasyTier 2.7.1" />
+  <a href="https://github.com/Bin-hy/yufu"><img src="https://img.shields.io/badge/identity-yufu-2ea44f?style=flat-square" alt="yufu OIDC" /></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-101826?style=flat-square" alt="macOS 13+" />
   <a href="https://www.baiwu.gataccay.com"><img src="https://img.shields.io/badge/website-baiwu.gataccay.com-0f766e?style=flat-square" alt="Website" /></a>
 </p>
@@ -23,12 +24,13 @@
   <a href="https://www.baiwu.gataccay.com">官网</a> ·
   <a href="https://www.baiwu.gataccay.com/download/">下载 macOS 客户端</a> ·
   <a href="https://github.com/Bin-hy/baiwu/releases">Releases</a> ·
+  <a href="https://github.com/Bin-hy/yufu">yufu SSO</a> ·
   <a href="deploy/README.md">部署指南</a> ·
   <a href="mac/Packaging/README.md">打包指南</a>
 </p>
 
 > [!IMPORTANT]
-> 百务不是 VPN 协议实现，也不是 EasyTier 的 fork。百务直接依赖 EasyTier 作为 VPN 数据面，并补齐企业接入所需的身份、设备、网络分配、凭据、信任和运维层。
+> 百务不是 VPN 协议实现，也不是 EasyTier 的 fork。百务直接依赖 EasyTier 作为 VPN 数据面，并以 [yufu](https://github.com/Bin-hy/yufu) 作为自托管 OIDC 身份提供方，补齐企业接入所需的身份、设备、网络分配、凭据、信任和运维层。
 
 ## 为什么是百务
 
@@ -52,18 +54,21 @@ flowchart LR
     end
 
     BFF["百务 BFF<br/>Go · Vue · SQLite<br/>身份 · 设备 · IPAM · 审计"]
+    IdP["yufu<br/>OIDC identity provider"]
     Central["EasyTier 2.7 central<br/>gateway · credential"]
     Proxy["EasyTier proxy"]
     Intranet["企业内网"]
 
-    App -->|HTTPS / OIDC| BFF
+    App -->|OIDC authorize| IdP
+    App -->|HTTPS / session| BFF
+    BFF -->|token exchange| IdP
     BFF -->|central API| Central
     Core <-->|加密隧道| Central
     Central <--> Proxy
     Proxy <--> Intranet
 ```
 
-## EasyTier 与百务的边界
+## 依赖边界
 
 **EasyTier 负责：**
 
@@ -72,9 +77,16 @@ flowchart LR
 - Secure Mode、credential 校验
 - 2.7 central、gateway、proxy 节点
 
+**yufu 负责：**
+
+- 自托管 OIDC issuer、Discovery 和授权端点
+- 企业账号、登录页、密码与登录会话
+- OAuth 2.0/OIDC code exchange 所需的 token 与 ID Token
+- 应用接入审批、用户访问分配和身份审计
+
 **百务负责：**
 
-- OIDC 登录、用户会话和管理员身份
+- 调用 yufu OIDC 完成 Mac 登录，并在控制面建立用户会话
 - 设备注册、P-256 设备签名
 - 网络登记、CIDR/IP 池和设备虚拟 IP 分配
 - 通过 EasyTier central credential API（或兼容 SSH 路径）签发、轮换、撤销短期 credential
@@ -83,6 +95,17 @@ flowchart LR
 - 管理端、审计、凭据生命周期和多后端部署
 
 默认使用 EasyTier 2.7.1 central credential API；保留 EasyTier 2.6.4/SSH 管理路径用于兼容已有节点。EasyTier 的 group ACL 不被百务当作强 ACL，设备边界仍以 credential、网络隔离和主机控制为准。
+
+### 身份层：yufu
+
+百务**不实现身份提供方**。员工登录、账号和 OIDC token 由 [yufu](https://github.com/Bin-hy/yufu) 负责，百务只作为 OIDC 客户端：
+
+- Mac App 通过系统应用内授权面板打开 yufu
+- BFF 从当前后端读取 OIDC issuer/client 配置并发起授权
+- 回调由 App 交给 BFF，BFF 与 yufu 完成 code exchange
+- 百务把 OIDC `sub` 映射为本地用户，并继续设备注册和 profile 签发
+
+部署 yufu 的完整说明见 [yufu 文档](https://yufu-sso.pages.dev/)。百务仓库不包含 yufu 服务端。
 
 ## 快速开始
 
@@ -104,7 +127,7 @@ docker pull ghcr.io/bin-hy/baiwu:latest
 
 | 能力 | 当前实现 |
 |------|----------|
-| 身份 | OIDC 登录、用户会话、管理员本地密码与 OIDC 绑定 |
+| 身份 | yufu OIDC 登录、用户会话、管理员本地密码与 OIDC 绑定 |
 | 设备 | P-256 设备密钥、设备注册、禁用/恢复、nonce 防重放 |
 | 网络 | 网络注册表、CIDR/IP 池、自动 IP 分配、Split Tunnel |
 | 凭据 | 每次连接签发短期 credential，按设备轮换/撤销 |
@@ -113,6 +136,14 @@ docker pull ghcr.io/bin-hy/baiwu:latest
 | 交付 | universal pkg、GHCR 多架构镜像、Cloudflare Pages 官网、自动更新 |
 
 ERP 业务模块属于后续路线。当前版本交付的是“企业网络与业务工作台”底座，不把规划中的 ERP 能力写成已实现。
+
+## 相关项目
+
+| 项目 | 职责 | 关系 |
+|------|------|------|
+| [EasyTier](https://github.com/EasyTier/EasyTier) | P2P VPN 数据面、central/gateway/proxy | 百务依赖它建立加密隧道和虚拟网络 |
+| [yufu](https://github.com/Bin-hy/yufu) | 自托管 OIDC 身份提供方 | 百务通过标准 OIDC 接入员工身份 |
+| [baiwu](https://github.com/Bin-hy/baiwu) | 企业网络与业务工作台 | 本仓库，负责接入编排和管理体验 |
 
 <details>
 <summary><strong>仓库结构</strong></summary>
