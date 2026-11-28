@@ -57,4 +57,7 @@ $Msi = Get-ChildItem (Join-Path $UiDir "src-tauri\target\$RustTarget\release\bun
 if (-not $Msi) { throw "Tauri MSI was not produced" }
 $Target = Join-Path $DistDir "BAIWU-Windows-$Arch.msi"
 Copy-Item $Msi.FullName $Target -Force
+$hash = (Get-FileHash -Algorithm SHA256 $Target).Hash.ToLower()
+$leaf = Split-Path $Target -Leaf
+Set-Content -NoNewline -Path "$Target.sha256" -Value "$hash  $leaf`n"
 Write-Host "MSI: $Target"

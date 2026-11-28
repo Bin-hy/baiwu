@@ -188,7 +188,7 @@ cd mac
 产物：
 
 ```text
-mac/build/BinERP.app
+mac/build/百务.app
 mac/build/easytier-helper
 ```
 
@@ -208,7 +208,7 @@ Windows 核心客户端由 Tauri 2 + Vue UI、Go Windows Service 和 EasyTier Wi
 .\windows\build.ps1 -Arch arm64
 ```
 
-产物为 `windows/dist/BAIWU-Windows-x64.msi` 或 `arm64.msi`。当前为开发/内部构建，未发布正式 MSI；Service 安装、Wintun 和真实隧道需在 Windows 上验收。详细说明见 `windows/README.md`。
+产物为 `windows/dist/BAIWU-Windows-x64.msi` 或 `arm64.msi`。v0.4.0 起 Windows x64/ARM64 MSI 随 GitHub Release 发布；真实 Windows 登录、Wintun 和跨设备隧道仍需在设备上验收。详细说明见 `windows/README.md`。
 
 
 ## 2. 配置
@@ -336,7 +336,7 @@ export EASYTIER_CENTRAL_PASSWORD=...
 
 ### 手动安装（开发）
 
-1. 把 `BinERP.app` 拖入“应用程序”。
+1. 把 `百务.app` 拖入“应用程序”。
 2. ad-hoc 应用首次打开会被 Gatekeeper 拦截：右键“打开”，或在“系统设置 → 隐私与安全性”中允许。
 3. 安装 Helper（需要一次管理员授权）：
 
@@ -396,7 +396,7 @@ Cloudflare Pages 的 Root directory 填 `site`，Build command 填 `npm ci && np
 每次 `v*` 发布都会推送后端镜像：
 
 ```text
-ghcr.io/bin-hy/baiwu:v0.3.0
+ghcr.io/bin-hy/baiwu:v0.4.0
 ghcr.io/bin-hy/baiwu:latest
 ```
 
@@ -458,8 +458,8 @@ SSH 身份放在服务用户 home：
 发布前编写 `.github/release-notes/v<version>.md`，然后推送 tag：
 
 ```bash
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 workflow 会同时构建后端多架构镜像和 macOS pkg，二者成功后创建 GitHub Release；Release notes 从版本文件读取。
@@ -522,4 +522,4 @@ docker build -t binerp-backend:test .
 - 不做 Network Extension；Helper 需要 root LaunchDaemon 和一次安装授权。
 - 不做 Developer ID/公证；正式外部分发前需要签名与公证。ad-hoc 重新构建后，macOS 可能要求重新授权 Keychain 设备密钥。
 - 不做 HA、多实例、Postgres、Redis。
-- Windows 核心客户端已实现，但 MSI 尚未正式发布；Windows/cross-platform 兼容性仍需真机验收。
+- Windows 核心客户端已随 v0.4.0 发布 MSI；真实 Windows 登录与跨平台隧道仍需真机验收。

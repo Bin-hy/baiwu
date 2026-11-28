@@ -9,12 +9,14 @@ import { fallbackRelease, site } from '../data/site';
       <time datetime={fallbackRelease.publishedAt}>{fallbackRelease.publishedAt}</time>
     </div>
     <p class="release-summary">
-      百务品牌与官网正式启用：归一印图标、管理端品牌、Astro 官网与下载页。内部 Bundle ID、Helper 协议和更新 asset 保持不变。
+      v0.4.0 加入 Windows 核心客户端、x64/ARM64 MSI、Mac 应用包名统一为“百务”，官网下载页同时提供 macOS 与 Windows。
     </p>
     <div class="release-links">
       <a href={fallbackRelease.releaseURL} target="_blank" rel="noreferrer">Release notes <span aria-hidden="true">↗</span></a>
       <a href={fallbackRelease.pkgURL}>下载 pkg <span aria-hidden="true">↓</span></a>
-      <a href={fallbackRelease.shaURL}>SHA-256</a>
+      <a href={fallbackRelease.shaURL}>macOS SHA</a>
+      <a href={fallbackRelease.windowsX64URL}>Windows x64</a>
+      <a href={fallbackRelease.windowsArm64URL}>Windows ARM64</a>
     </div>
   </article>
 </div>

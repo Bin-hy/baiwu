@@ -38,6 +38,9 @@ const findAsset = (release: GitHubRelease, name: string) =>
   release.assets.find((asset) => asset.name === name) ??
   release.assets.find((asset) => asset.name.endsWith('.pkg'));
 
+const exactAssetURL = (release: GitHubRelease, name: string) =>
+  release.assets.find((asset) => asset.name === name)?.browser_download_url ?? '';
+
 const assetURL = (release: GitHubRelease, name: string) => {
   const asset = findAsset(release, name);
   return asset?.browser_download_url ?? '';
@@ -84,6 +87,20 @@ export async function hydrateLatestRelease() {
   if (sha) {
     document.querySelectorAll<HTMLAnchorElement>('[data-sha-link]').forEach((node) => {
       node.href = sha;
+    });
+  }
+
+  const windowsLinks: Array<[string, string]> = [
+    ['[data-win-x64-link]', 'BAIWU-Windows-x64.msi'],
+    ['[data-win-arm64-link]', 'BAIWU-Windows-arm64.msi'],
+    ['[data-win-x64-sha-link]', 'BAIWU-Windows-x64.msi.sha256'],
+    ['[data-win-arm64-sha-link]', 'BAIWU-Windows-arm64.msi.sha256'],
+  ];
+  for (const [selector, assetName] of windowsLinks) {
+    const url = exactAssetURL(release, assetName);
+    if (!url) continue;
+    document.querySelectorAll<HTMLAnchorElement>(selector).forEach((node) => {
+      node.href = url;
     });
   }
 }

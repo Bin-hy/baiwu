@@ -23,7 +23,7 @@ mac/build/BinERP-macos-universal.pkg.sha256
 pkg 包含：
 
 ```text
-/Applications/BinERP.app
+/Applications/百务.app
 /usr/local/libexec/binerp/easytier-helper
 /usr/local/libexec/binerp/easytier-core
 /Library/LaunchDaemons/com.binhy.binerp.helper.plist
@@ -56,7 +56,7 @@ sudo launchctl bootout system/com.binhy.binerp.helper
 sudo rm -f /Library/LaunchDaemons/com.binhy.binerp.helper.plist
 sudo rm -rf /usr/local/libexec/binerp /usr/local/etc/binerp
 sudo rm -f /var/run/binerp-helper.sock /var/log/binerp-helper.log /var/log/binerp-core.log
-sudo rm -rf /Applications/BinERP.app
+sudo rm -rf /Applications/百务.app
 ```
 
 用户 Keychain 中的会话/设备密钥仍保留；登出 App 会清除会话，设备密钥保留用于重新注册。

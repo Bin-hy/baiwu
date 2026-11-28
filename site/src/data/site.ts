@@ -13,6 +13,14 @@ export const site = {
     'https://github.com/Bin-hy/baiwu/releases/latest/download/BinERP-macos-universal.pkg',
   shaLatest:
     'https://github.com/Bin-hy/baiwu/releases/latest/download/BinERP-macos-universal.pkg.sha256',
+  windowsX64Latest:
+    'https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-x64.msi',
+  windowsArm64Latest:
+    'https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-arm64.msi',
+  windowsX64ShaLatest:
+    'https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-x64.msi.sha256',
+  windowsArm64ShaLatest:
+    'https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-arm64.msi.sha256',
   releaseApi: 'https://api.github.com/repos/Bin-hy/baiwu/releases/latest',
   releasesApi: 'https://api.github.com/repos/Bin-hy/baiwu/releases?per_page=6',
 } as const;
@@ -27,14 +35,22 @@ export const nav = [
 ] as const;
 
 export const fallbackRelease = {
-  version: '0.3.0',
-  tag: 'v0.3.0',
-  publishedAt: '2026-11-28',
-  releaseURL: 'https://github.com/Bin-hy/baiwu/releases/tag/v0.3.0',
+  version: '0.4.0',
+  tag: 'v0.4.0',
+  publishedAt: '2026-11-29',
+  releaseURL: 'https://github.com/Bin-hy/baiwu/releases/tag/v0.4.0',
   pkgURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.3.0/BinERP-macos-universal.pkg',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BinERP-macos-universal.pkg',
   shaURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.3.0/BinERP-macos-universal.pkg.sha256',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BinERP-macos-universal.pkg.sha256',
+  windowsX64URL:
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BAIWU-Windows-x64.msi',
+  windowsArm64URL:
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BAIWU-Windows-arm64.msi',
+  windowsX64ShaURL:
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BAIWU-Windows-x64.msi.sha256',
+  windowsArm64ShaURL:
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BAIWU-Windows-arm64.msi.sha256',
 } as const;
 
 export const footerLinks = [

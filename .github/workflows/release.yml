@@ -122,7 +122,7 @@ jobs:
       - name: Verify artifacts
         run: |
           set -euo pipefail
-          lipo -info mac/build/BinERP.app/Contents/MacOS/BinERP
+          lipo -info mac/build/百务.app/Contents/MacOS/BinERP
           lipo -info mac/build/easytier-helper
           pkgutil --payload-files mac/build/BinERP-macos-universal.pkg
           test -s mac/build/BinERP-macos-universal.pkg
@@ -136,10 +136,81 @@ jobs:
             mac/build/BinERP-macos-universal.pkg.sha256
           if-no-files-found: error
 
+  windows-x64:
+    runs-on: windows-latest
+    environment:
+      name: production
+      url: https://baiwu.gataccay.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.5"
+          cache-dependency-path: windows/service/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: windows/ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Build Windows x64 MSI
+        shell: pwsh
+        env:
+          BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
+        run: ./windows/build.ps1 -Arch x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: windows/dist/*
+          if-no-files-found: error
+      - name: Install/uninstall smoke
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem windows/dist/*.msi | Select-Object -First 1
+          Start-Process msiexec.exe -ArgumentList @('/i', $msi.FullName, '/qn', '/norestart') -Wait -PassThru | ForEach-Object { if ($_.ExitCode -ne 0) { throw "MSI install failed" } }
+          $service = Get-Service -Name BAIWUService -ErrorAction Stop
+          if ($service.Status -ne 'Running') { throw "BAIWUService is not running" }
+          Start-Process msiexec.exe -ArgumentList @('/x', $msi.FullName, '/qn', '/norestart') -Wait
+          if (Get-Service -Name BAIWUService -ErrorAction SilentlyContinue) { throw "BAIWUService survived uninstall" }
+
+  windows-arm64:
+    runs-on: windows-11-arm
+    environment:
+      name: production
+      url: https://baiwu.gataccay.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.5"
+          cache-dependency-path: windows/service/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: windows/ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-pc-windows-msvc
+      - name: Build Windows arm64 MSI
+        shell: pwsh
+        env:
+          BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
+        run: ./windows/build.ps1 -Arch arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-arm64
+          path: windows/dist/*
+          if-no-files-found: error
+
   publish:
     needs:
       - backend-image
       - macos-package
+      - windows-x64
+      - windows-arm64
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -150,6 +221,16 @@ jobs:
         with:
           name: macos-pkg
           path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: dist/windows-x64
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-arm64
+          path: dist/windows-arm64
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -163,3 +244,7 @@ jobs:
           files: |
             dist/BinERP-macos-universal.pkg
             dist/BinERP-macos-universal.pkg.sha256
+            dist/windows-x64/BAIWU-Windows-x64.msi
+            dist/windows-x64/BAIWU-Windows-x64.msi.sha256
+            dist/windows-arm64/BAIWU-Windows-arm64.msi
+            dist/windows-arm64/BAIWU-Windows-arm64.msi.sha256

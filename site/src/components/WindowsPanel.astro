@@ -1,0 +1,54 @@
+---
+import { fallbackRelease, site } from '../data/site';
+import Icon from './Icon.astro';
+---
+
+<div class="download-card windows-card" data-windows-download data-reveal>
+  <div class="download-copy">
+    <span class="eyebrow section-kicker">Windows 客户端</span>
+    <h2>同一套企业身份，接入 Windows</h2>
+    <p>Windows Service 负责 profile 验签、Wintun 和 EasyTier core；App 使用系统浏览器完成 yufu 登录，托盘常驻显示连接状态。</p>
+    <div class="download-actions">
+      <a class="button button-mint" href={site.windowsX64Latest} data-win-x64-link>
+        <Icon name="download" size={17} />
+        Windows x64
+      </a>
+      <a class="button button-ghost-light" href={site.windowsArm64Latest} data-win-arm64-link>
+        <Icon name="download" size={17} />
+        Windows ARM64
+      </a>
+    </div>
+    <div class="download-meta">
+      <span>Windows 10 22H2 / 11</span>
+      <span>x64 + ARM64</span>
+      <span>WebView2</span>
+      <span>未签名版需 SmartScreen 放行</span>
+    </div>
+  </div>
+  <div class="download-side">
+    <span class="download-side-label">Windows release</span>
+    <div class="release-version">
+      <strong data-release-version>{fallbackRelease.version}</strong>
+      <span data-release-tag>{fallbackRelease.tag}</span>
+    </div>
+    <div class="release-date">发布于 <span data-release-date>{fallbackRelease.publishedAt}</span></div>
+    <div class="release-files">
+      <div class="release-file">
+        <span>BAIWU-Windows-x64.msi</span>
+        <a href={fallbackRelease.windowsX64URL} data-win-x64-link>下载</a>
+      </div>
+      <div class="release-file">
+        <span>BAIWU-Windows-arm64.msi</span>
+        <a href={fallbackRelease.windowsArm64URL} data-win-arm64-link>下载</a>
+      </div>
+      <div class="release-file">
+        <span>SHA-256</span>
+        <span>
+          <a href={fallbackRelease.windowsX64ShaURL} data-win-x64-sha-link>x64</a>
+          ·
+          <a href={fallbackRelease.windowsArm64ShaURL} data-win-arm64-sha-link>ARM64</a>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>

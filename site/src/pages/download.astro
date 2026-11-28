@@ -1,13 +1,14 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import DownloadPanel from '../components/DownloadPanel.astro';
+import WindowsPanel from '../components/WindowsPanel.astro';
 import Icon from '../components/Icon.astro';
 import { fallbackRelease, site } from '../data/site';
 ---
 
 <BaseLayout
-  title="下载 macOS 客户端｜百务 BAIWU"
-  description="下载百务 macOS universal 安装包，支持 Apple Silicon 与 Intel，最低 macOS 13。包含 Helper、EasyTier core 和自动更新。"
+  title="下载 macOS 与 Windows 客户端｜百务 BAIWU"
+  description="下载百务 macOS 与 Windows 客户端。macOS 支持 Apple Silicon/Intel，Windows 支持 x64/ARM64，均包含 Helper、EasyTier core 和企业网络配置。"
   canonicalPath="/download/"
 >
   <section class="page-hero">
@@ -36,6 +37,14 @@ import { fallbackRelease, site } from '../data/site';
         当前安装包为 ad-hoc/未公证版本，首次安装或打开可能被 Gatekeeper 拦截。
         这是分发限制，不代表需要关闭整台 Mac 的安全设置。
       </div>
+      <div style="height: 22px"></div>
+      <div id="windows">
+        <WindowsPanel />
+      </div>
+      <div style="height: 18px"></div>
+      <div class="note">
+        Windows 客户端使用 per-machine MSI；首次安装需要一次管理员授权。未签名版本可能被 SmartScreen 提示为未知发布者。
+      </div>
     </div>
   </section>
 
@@ -50,12 +59,21 @@ import { fallbackRelease, site } from '../data/site';
       </div>
       <div>
         <article class="content-card">
-          <h3>客户端</h3>
+          <h3>macOS 客户端</h3>
           <ul class="bullet-list">
             <li>macOS 13 Ventura 或更高版本</li>
             <li>Apple Silicon 或 Intel Mac</li>
             <li>可以访问 <code>https://baiwu.gataccay.com</code></li>
             <li>安装时需要一次 macOS 管理员授权</li>
+          </ul>
+        </article>
+        <article class="content-card">
+          <h3>Windows 客户端</h3>
+          <ul class="bullet-list">
+            <li>Windows 10 22H2 或 Windows 11</li>
+            <li>x64 或 ARM64</li>
+            <li>需要 WebView2 Runtime</li>
+            <li>安装时需要一次管理员授权</li>
           </ul>
         </article>
         <article class="content-card">
@@ -66,6 +84,28 @@ import { fallbackRelease, site } from '../data/site';
             <li>EasyTier central 或 proxy 节点可达</li>
           </ul>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-white" id="windows-gatekeeper">
+    <div class="container split-grid">
+      <div>
+        <span class="eyebrow">Windows SmartScreen</span>
+        <h2 class="section-title" style="margin-top: 12px;">MSI 未知发布者放行</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          当前 Windows MSI 未做 Authenticode 签名。Windows 可能显示“Windows 已保护你的电脑”，确认文件来源后选择“更多信息 → 仍要运行”。
+        </p>
+      </div>
+      <div class="content-card">
+        <h3>安装流程</h3>
+        <ul class="bullet-list">
+          <li>下载对应架构的 MSI 和 SHA-256</li>
+          <li>通过 PowerShell <code>Get-FileHash</code> 校验</li>
+          <li>双击 MSI，允许一次管理员授权</li>
+          <li>打开百务，使用公司 OIDC 登录</li>
+        </ul>
+        <p class="note" style="margin-top: 18px;">Service、Wintun 和 EasyTier core 随 MSI 安装；日常连接不需要再提权。</p>
       </div>
     </div>
   </section>

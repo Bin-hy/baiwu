@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MAC_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUILD="$MAC_DIR/build"
-APP="$BUILD/BinERP.app"
+APP="$BUILD/百务.app"
 HELPER="$BUILD/easytier-helper"
 WORK="$BUILD/packaging"
 ROOT="$WORK/root"
@@ -24,7 +24,7 @@ fi
 
 rm -rf "$WORK"
 mkdir -p "$ROOT/Applications" "$ROOT/usr/local/libexec/binerp" "$ROOT/Library/LaunchDaemons"
-ditto "$APP" "$ROOT/Applications/BinERP.app"
+ditto "$APP" "$ROOT/Applications/百务.app"
 install -m 755 "$HELPER" "$ROOT/usr/local/libexec/binerp/easytier-helper"
 
 if [[ -n "${BINERP_CORE:-}" ]]; then
@@ -85,7 +85,7 @@ EOF
 
 chmod 755 "$ROOT/usr/local/libexec/binerp/easytier-helper" "$ROOT/usr/local/libexec/binerp/easytier-core"
 chmod 644 "$ROOT/Library/LaunchDaemons/com.binhy.binerp.helper.plist"
-codesign --force --deep --sign - "$ROOT/Applications/BinERP.app" >/dev/null
+codesign --force --deep --sign - "$ROOT/Applications/百务.app" >/dev/null
 
 chmod +x "$SCRIPT_DIR/scripts/preinstall" "$SCRIPT_DIR/scripts/postinstall"
 pkgbuild \

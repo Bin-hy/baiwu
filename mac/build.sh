@@ -6,7 +6,7 @@ APP_SRC="$SCRIPT_DIR/App"
 HELPER_SRC="$SCRIPT_DIR/Helper"
 BUILD="$SCRIPT_DIR/build"
 SDK="$(xcrun --show-sdk-path)"
-APP="$BUILD/BinERP.app"
+APP="$BUILD/百务.app"
 HELPER="$BUILD/easytier-helper"
 
 rm -rf "$BUILD"
