@@ -80,6 +80,36 @@ func TestAdminSessionLifecycle(t *testing.T) {
 	}
 }
 
+func TestBindAdminOIDCUniqueness(t *testing.T) {
+	db := openTestStore(t)
+	ctx := context.Background()
+	hash, _ := auth.HashPassword("initial-password")
+	if _, err := db.SeedAdmin(ctx, "admin", hash); err != nil {
+		t.Fatal(err)
+	}
+	admin, _ := db.AdminByUsername(ctx, "admin")
+	if _, err := db.DB.ExecContext(ctx, `INSERT INTO admins(id, username, password_hash, must_change_password, status, created_at)
+		VALUES('admin-2', 'admin2', ?, 0, 'active', ?)`, hash, time.Now().Unix()); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.BindAdminOIDC(ctx, admin.ID, "sub-admin"); err != nil {
+		t.Fatal(err)
+	}
+	bound, err := db.AdminByID(ctx, admin.ID)
+	if err != nil || bound.OIDCSub == nil || *bound.OIDCSub != "sub-admin" {
+		t.Fatalf("unexpected binding: %+v %v", bound, err)
+	}
+	if err := db.BindAdminOIDC(ctx, "admin-2", "sub-admin"); err != ErrOIDCAlreadyBound {
+		t.Fatalf("expected duplicate binding error, got %v", err)
+	}
+	if err := db.SetAdminOIDC(ctx, admin.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.BindAdminOIDC(ctx, "admin-2", "sub-admin"); err != nil {
+		t.Fatalf("rebind after unbind: %v", err)
+	}
+}
+
 func TestReopenKeepsData(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.db")
 	first, err := Open(path)

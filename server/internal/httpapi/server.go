@@ -31,14 +31,15 @@ type contextKey string
 const requestIDKey contextKey = "request_id"
 
 type Server struct {
-	cfg           *config.Config
-	store         *store.Store
-	networks      *network.Service
-	oidc          *auth.OIDCService
-	signer        *profile.Signer
-	easytierAdmin easytier.Admin
-	mux           *http.ServeMux
-	limiter       *rateLimiter
+	cfg            *config.Config
+	store          *store.Store
+	networks       *network.Service
+	oidc           *auth.OIDCService
+	signer         *profile.Signer
+	easytierAdmin  easytier.Admin
+	mux            *http.ServeMux
+	limiter        *rateLimiter
+	dummyAdminHash string
 }
 
 func New(cfg *config.Config, db *store.Store) *Server {
@@ -46,15 +47,17 @@ func New(cfg *config.Config, db *store.Store) *Server {
 }
 
 func NewWithDeps(cfg *config.Config, db *store.Store, deps Deps) *Server {
+	dummyHash, _ := auth.HashPassword("binerp-invalid-admin-password")
 	s := &Server{
-		cfg:           cfg,
-		store:         db,
-		networks:      &network.Service{Store: db},
-		oidc:          deps.OIDC,
-		signer:        deps.Signer,
-		easytierAdmin: deps.EasytierAdmin,
-		mux:           http.NewServeMux(),
-		limiter:       newRateLimiter(10, time.Minute),
+		cfg:            cfg,
+		store:          db,
+		networks:       &network.Service{Store: db},
+		oidc:           deps.OIDC,
+		signer:         deps.Signer,
+		easytierAdmin:  deps.EasytierAdmin,
+		mux:            http.NewServeMux(),
+		limiter:        newRateLimiter(10, time.Minute),
+		dummyAdminHash: dummyHash,
 	}
 	s.routes()
 	return s
@@ -77,6 +80,9 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /admin/api/logout", s.adminLogout)
 	s.mux.HandleFunc("GET /admin/api/me", s.adminMe)
 	s.mux.HandleFunc("POST /admin/api/password", s.adminChangePassword)
+	s.mux.HandleFunc("GET /admin/api/oidc/start", s.adminOIDCStart)
+	s.mux.HandleFunc("GET /admin/api/oidc/callback", s.adminOIDCCallback)
+	s.mux.HandleFunc("POST /admin/api/oidc/unbind", s.adminOIDCUnbind)
 	s.mux.HandleFunc("GET /admin/api/networks", s.adminListNetworks)
 	s.mux.HandleFunc("POST /admin/api/networks", s.adminCreateNetwork)
 	s.mux.HandleFunc("GET /admin/api/networks/{id}", s.adminGetNetwork)
@@ -94,10 +100,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/", http.StatusFound)
 	})
-	s.mux.HandleFunc("GET /admin/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte("<!doctype html><html><body><h1>BinERP</h1><p>Vue admin build pending.</p></body></html>"))
-	})
+	s.mux.HandleFunc("GET /admin/", s.adminStatic)
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {

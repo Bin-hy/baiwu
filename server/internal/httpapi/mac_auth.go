@@ -201,8 +201,13 @@ func bearerToken(r *http.Request) string {
 }
 
 func userView(user store.User) map[string]any {
+	var lastLogin any
+	if user.LastLoginAt != nil {
+		lastLogin = *user.LastLoginAt
+	}
 	return map[string]any{
-		"id": user.ID, "username": user.Username, "email": user.Email, "status": user.Status,
+		"id": user.ID, "username": user.Username, "email": user.Email,
+		"status": user.Status, "last_login_at": lastLogin,
 	}
 }
 

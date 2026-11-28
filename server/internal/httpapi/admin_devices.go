@@ -76,11 +76,6 @@ func (s *Server) adminUpdateDevice(w http.ResponseWriter, r *http.Request) {
 		if device.NetworkID != nil {
 			oldNetwork, _ = s.store.NetworkByID(r.Context(), *device.NetworkID)
 		}
-		if err := s.store.ClearDeviceCredential(r.Context(), device.ID); err != nil {
-			writeError(w, http.StatusInternalServerError, "internal_error", "internal error")
-			return
-		}
-		_ = s.store.UpdateDeviceStatus(r.Context(), device.ID, "active")
 		if _, err := s.networks.AssignDeviceToNetwork(r.Context(), device.ID, network); err != nil {
 			writeError(w, http.StatusConflict, "ip_allocation_failed", err.Error())
 			return
@@ -99,9 +94,13 @@ func (s *Server) adminUpdateDevice(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "internal_error", "internal error")
 			return
 		}
+		oldCredential := device.CredentialID
 		if _, err := s.networks.AssignDeviceToNetworkIP(r.Context(), device.ID, network, *req.IPv4); err != nil {
 			writeError(w, http.StatusBadRequest, "ip_allocation_failed", err.Error())
 			return
+		}
+		if oldCredential != nil {
+			s.revokeDeviceCredential(r.Context(), network, *oldCredential)
 		}
 		s.audit(r, admin, "device.update_ip", "device", device.ID, network.ID, "success", map[string]any{"ipv4": *req.IPv4})
 	}
@@ -128,7 +127,6 @@ func (s *Server) adminRotateDevice(w http.ResponseWriter, r *http.Request) {
 		s.revokeDeviceCredential(r.Context(), network, *device.CredentialID)
 	}
 	_ = s.store.ClearDeviceCredential(r.Context(), device.ID)
-	_ = s.store.UpdateDeviceStatus(r.Context(), device.ID, "active")
 	s.audit(r, admin, "device.rotate_credential", "device", device.ID, valueOrEmpty(device.NetworkID), "success", nil)
 	writeJSON(w, http.StatusOK, map[string]any{"rotated": true})
 }
@@ -225,7 +223,6 @@ func (s *Server) adminToggleUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if status == "disabled" {
 		_ = s.store.RevokeUserSessionsForUser(r.Context(), user.ID)
-		_ = s.store.SetDevicesStatusForUser(r.Context(), user.ID, "disabled")
 		devices, _ := s.store.ListDevices(r.Context(), store.DeviceFilter{UserID: user.ID, Limit: 500})
 		for _, device := range devices {
 			if device.CredentialID != nil && device.NetworkID != nil {
@@ -234,8 +231,6 @@ func (s *Server) adminToggleUser(w http.ResponseWriter, r *http.Request) {
 			}
 			_ = s.store.ClearDeviceCredential(r.Context(), device.ID)
 		}
-	} else {
-		_ = s.store.SetDevicesStatusForUser(r.Context(), user.ID, "active")
 	}
 	s.audit(r, admin, "user.toggle", "user", user.ID, "", "success", map[string]any{"status": status})
 	writeJSON(w, http.StatusOK, map[string]any{"status": status})
@@ -253,6 +248,9 @@ func (s *Server) adminListAudits(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal_error", "internal error")
 		return
+	}
+	if audits == nil {
+		audits = []store.Audit{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"audits": audits})
 }

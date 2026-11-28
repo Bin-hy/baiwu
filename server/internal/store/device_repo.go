@@ -155,11 +155,6 @@ func (s *Store) UpdateDeviceLastSeen(ctx context.Context, id string) error {
 	return err
 }
 
-func (s *Store) SetDevicesStatusForUser(ctx context.Context, userID, status string) error {
-	_, err := s.DB.ExecContext(ctx, `UPDATE devices SET status = ?, updated_at = ? WHERE user_id = ?`, status, now(), userID)
-	return err
-}
-
 func (s *Store) CountDevicesByNetwork(ctx context.Context, networkID string) (int, error) {
 	var count int
 	err := s.DB.QueryRowContext(ctx, `SELECT COUNT(1) FROM devices WHERE network_id = ?`, networkID).Scan(&count)

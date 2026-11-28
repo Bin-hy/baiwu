@@ -93,7 +93,7 @@ func (s *Service) assignDeviceIP(ctx context.Context, deviceID string, network s
 	}
 	ones := prefix.Bits()
 	ipv4 := fmt.Sprintf("%s/%d", selected, ones)
-	if _, err := tx.ExecContext(ctx, `UPDATE devices SET network_id = ?, ipv4 = ?, updated_at = ? WHERE id = ?`,
+	if _, err := tx.ExecContext(ctx, `UPDATE devices SET network_id = ?, ipv4 = ?, credential_id = NULL, credential_expires_at = NULL, updated_at = ? WHERE id = ?`,
 		network.ID, ipv4, time.Now().Unix(), deviceID); err != nil {
 		return "", err
 	}

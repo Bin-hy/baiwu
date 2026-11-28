@@ -5,12 +5,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
 
 var ErrNotFound = errors.New("not found")
+var ErrOIDCAlreadyBound = errors.New("oidc identity already bound")
 
 func (s *Store) SeedAdmin(ctx context.Context, username, passwordHash string) (bool, error) {
 	var count int
@@ -78,6 +80,21 @@ func (s *Store) UpdateAdminPassword(ctx context.Context, id, hash string) error 
 
 func (s *Store) SetAdminOIDC(ctx context.Context, id string, sub *string) error {
 	_, err := s.DB.ExecContext(ctx, `UPDATE admins SET oidc_sub = ? WHERE id = ?`, sub, id)
+	return err
+}
+
+func (s *Store) BindAdminOIDC(ctx context.Context, id, sub string) error {
+	existing, err := s.AdminByOIDCSub(ctx, sub)
+	if err == nil && existing.ID != id {
+		return ErrOIDCAlreadyBound
+	}
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	_, err = s.DB.ExecContext(ctx, `UPDATE admins SET oidc_sub = ? WHERE id = ?`, sub, id)
+	if err != nil && strings.Contains(err.Error(), "UNIQUE constraint failed") {
+		return ErrOIDCAlreadyBound
+	}
 	return err
 }
 

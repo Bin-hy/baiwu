@@ -55,6 +55,11 @@ func VerifyPassword(encoded, password string) bool {
 	return subtle.ConstantTimeCompare(key, other) == 1
 }
 
+func ValidatePasswordHash(encoded string) error {
+	_, _, _, err := decodePasswordHash(encoded)
+	return err
+}
+
 func decodePasswordHash(encoded string) (PasswordParams, []byte, []byte, error) {
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" || parts[2] != "v=19" {

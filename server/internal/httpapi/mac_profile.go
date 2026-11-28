@@ -91,6 +91,11 @@ func (s *Server) macProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	if oldCredential != "" && oldCredential != credentialID {
 		_ = s.store.SetCredentialStatus(r.Context(), oldCredential, "revoked")
+		_ = s.store.InsertAudit(r.Context(), store.Audit{
+			ActorType: "system", ActorID: "credential", Action: "credential.revoke",
+			TargetType: "credential", TargetID: oldCredential, NetworkID: &network.ID,
+			Result: "success", RequestID: requestID(r),
+		})
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()

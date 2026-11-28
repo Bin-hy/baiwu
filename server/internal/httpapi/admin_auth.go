@@ -3,6 +3,7 @@ package httpapi
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"strings"
@@ -13,6 +14,8 @@ import (
 )
 
 const adminCookieName = "binerp_admin"
+
+var errNoAdminSession = errors.New("login required")
 
 type loginRequest struct {
 	Username string `json:"username"`
@@ -39,7 +42,18 @@ func (s *Server) adminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	admin, err := s.store.AdminByUsername(r.Context(), strings.TrimSpace(req.Username))
-	if err != nil || admin.Status != "active" || !auth.VerifyPassword(admin.PasswordHash, req.Password) {
+	valid := false
+	if err != nil {
+		_ = auth.VerifyPassword(s.dummyAdminHash, req.Password)
+	} else {
+		valid = admin.Status == "active" && auth.VerifyPassword(admin.PasswordHash, req.Password)
+	}
+	if !valid {
+		_ = s.store.InsertAudit(r.Context(), store.Audit{
+			ActorType: "admin", Action: "admin.login", TargetType: "admin",
+			TargetID: strings.TrimSpace(req.Username), Result: "failed",
+			DetailJSON: encodeDetail(map[string]any{"reason": "invalid_credentials"}), RequestID: requestID(r),
+		})
 		writeError(w, http.StatusUnauthorized, "invalid_credentials", "invalid username or password")
 		return
 	}
@@ -59,6 +73,7 @@ func (s *Server) adminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = s.store.UpdateAdminLogin(r.Context(), admin.ID)
+	s.audit(r, admin, "admin.login", "admin", admin.ID, "", "success", nil)
 	s.setAdminCookie(w, token, expiresAt)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"admin":                adminView(admin),
@@ -68,8 +83,12 @@ func (s *Server) adminLogin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) adminLogout(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie(adminCookieName)
-	if err == nil {
+	admin, _, ok := s.requireAdmin(w, r, true)
+	if !ok {
+		return
+	}
+	s.audit(r, admin, "admin.logout", "admin", admin.ID, "", "success", nil)
+	if cookie, err := r.Cookie(adminCookieName); err == nil {
 		_ = s.store.RevokeAdminSession(r.Context(), auth.HashToken(cookie.Value))
 	}
 	s.clearAdminCookie(w)
@@ -110,19 +129,15 @@ func (s *Server) adminChangePassword(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal_error", "internal error")
 		return
 	}
+	s.audit(r, admin, "admin.password_change", "admin", admin.ID, "", "success", nil)
 	_ = s.store.RevokeAdminSessionsForAdmin(r.Context(), admin.ID)
 	s.clearAdminCookie(w)
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) requireAdmin(w http.ResponseWriter, r *http.Request, allowPasswordChange bool) (store.Admin, store.AdminSession, bool) {
-	cookie, err := r.Cookie(adminCookieName)
-	if err != nil || cookie.Value == "" {
-		writeError(w, http.StatusUnauthorized, "unauthorized", "login required")
-		return store.Admin{}, store.AdminSession{}, false
-	}
-	admin, session, err := s.store.AdminBySessionTokenHash(r.Context(), auth.HashToken(cookie.Value))
-	if err != nil || admin.Status != "active" {
+	admin, session, err := s.loadAdminSession(r)
+	if err != nil {
 		writeError(w, http.StatusUnauthorized, "unauthorized", "login required")
 		return store.Admin{}, store.AdminSession{}, false
 	}
@@ -138,6 +153,18 @@ func (s *Server) requireAdmin(w http.ResponseWriter, r *http.Request, allowPassw
 		}
 	}
 	return admin, session, true
+}
+
+func (s *Server) loadAdminSession(r *http.Request) (store.Admin, store.AdminSession, error) {
+	cookie, err := r.Cookie(adminCookieName)
+	if err != nil || cookie.Value == "" {
+		return store.Admin{}, store.AdminSession{}, errNoAdminSession
+	}
+	admin, session, err := s.store.AdminBySessionTokenHash(r.Context(), auth.HashToken(cookie.Value))
+	if err != nil || admin.Status != "active" {
+		return store.Admin{}, store.AdminSession{}, errNoAdminSession
+	}
+	return admin, session, nil
 }
 
 func adminView(admin store.Admin) map[string]any {

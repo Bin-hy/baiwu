@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -25,7 +26,7 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "hash-password" {
 		reader := bufio.NewReader(os.Stdin)
 		line, err := reader.ReadString('\n')
-		if err != nil && !errors.Is(err, os.ErrClosed) {
+		if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, os.ErrClosed) {
 			fmt.Fprintln(os.Stderr, "read password:", err)
 			os.Exit(1)
 		}
@@ -62,6 +63,29 @@ func main() {
 	}
 	defer db.Close()
 
+	purge := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		cutoff := time.Now().AddDate(0, 0, -cfg.AuditRetentionDays).Unix()
+		if err := db.PurgeAuditsBefore(ctx, cutoff); err != nil {
+			log.Printf("purge audits: %v", err)
+		}
+		if err := db.PurgeExpiredSessions(ctx); err != nil {
+			log.Printf("purge sessions: %v", err)
+		}
+		if err := db.PurgeExpiredNonces(ctx); err != nil {
+			log.Printf("purge nonces: %v", err)
+		}
+	}
+	purge()
+	go func() {
+		ticker := time.NewTicker(24 * time.Hour)
+		defer ticker.Stop()
+		for range ticker.C {
+			purge()
+		}
+	}()
+
 	signer, err := profile.Load(cfg.ProfileKeyPath)
 	if err != nil {
 		log.Fatalf("load profile signer (run bin-erp gen-profile-key first): %v", err)
@@ -74,6 +98,11 @@ func main() {
 	adminCount, err := db.CountAdmins(context.Background())
 	if err != nil {
 		log.Fatal(err)
+	}
+	if cfg.AdminSeedPasswordHash != "" {
+		if err := auth.ValidatePasswordHash(cfg.AdminSeedPasswordHash); err != nil {
+			log.Fatalf("ADMIN_SEED_PASSWORD_HASH is invalid: %v", err)
+		}
 	}
 	if adminCount == 0 && cfg.AdminSeedPasswordHash == "" {
 		log.Fatal("ADMIN_SEED_PASSWORD_HASH is required for an empty database")

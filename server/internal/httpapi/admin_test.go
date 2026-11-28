@@ -8,6 +8,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/binhy/binerp/server/internal/auth"
@@ -162,6 +163,83 @@ func TestNetworkValidation(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("expected invalid network, got %d", resp.StatusCode)
+	}
+}
+
+func TestAdminLogoutRequiresCSRF(t *testing.T) {
+	ts, client, _ := testServer(t, false)
+	csrf := login(t, ts, client)
+
+	resp, err := client.Post(ts.URL+"/admin/api/logout", "application/json", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("logout without csrf status=%d", resp.StatusCode)
+	}
+
+	req, _ := http.NewRequest(http.MethodPost, ts.URL+"/admin/api/logout", nil)
+	req.Header.Set("X-CSRF-Token", csrf)
+	resp, err = client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("logout status=%d", resp.StatusCode)
+	}
+	resp, err = client.Get(ts.URL + "/admin/api/me")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("session survived logout: %d", resp.StatusCode)
+	}
+}
+
+func TestAdminStaticServing(t *testing.T) {
+	ts, client, _ := testServer(t, false)
+	resp, err := client.Get(ts.URL + "/admin/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := make([]byte, 512)
+	n, _ := resp.Body.Read(body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body[:n]), "BinERP") {
+		t.Fatalf("admin root status=%d body=%q", resp.StatusCode, string(body[:n]))
+	}
+	if contentType := resp.Header.Get("Content-Type"); !strings.Contains(contentType, "text/html") {
+		t.Fatalf("unexpected content type %q", contentType)
+	}
+
+	resp, err = client.Get(ts.URL + "/admin/dashboard")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("spa fallback status=%d", resp.StatusCode)
+	}
+
+	resp, err = client.Get(ts.URL + "/admin/assets/missing.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("missing asset status=%d", resp.StatusCode)
+	}
+
+	resp, err = client.Get(ts.URL + "/admin/api/unknown")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("unknown admin api status=%d", resp.StatusCode)
 	}
 }
 

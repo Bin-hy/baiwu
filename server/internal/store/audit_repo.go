@@ -77,3 +77,13 @@ func (s *Store) ListAudits(ctx context.Context, f AuditFilter) ([]Audit, error) 
 	}
 	return audits, rows.Err()
 }
+
+func (s *Store) PurgeAuditsBefore(ctx context.Context, cutoff int64) error {
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM audits WHERE created_at < ?`, cutoff)
+	return err
+}
+
+func (s *Store) PurgeExpiredNonces(ctx context.Context) error {
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM device_nonces WHERE expires_at <= ?`, now())
+	return err
+}
