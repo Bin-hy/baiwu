@@ -60,7 +60,7 @@ echo "构建 Go Helper"
 (
   cd "$LINUX/service"
   go test ./...
-  CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" go build -trimpath -ldflags "-s -w" -o "$ROOTFS/usr/lib/baiwu/baiwu-helper" .
+  CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" go build -trimpath -buildvcs=false -ldflags "-s -w" -o "$ROOTFS/usr/lib/baiwu/baiwu-helper" .
 )
 
 ET_ZIP="$ROOT/.ci/easytier-linux-$ET_ARCH-$ET_VERSION.zip"
