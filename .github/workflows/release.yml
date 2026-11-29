@@ -245,7 +245,6 @@ jobs:
         env:
           BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
         run: |
-          set -euo pipefail
           BINERP_VERSION="${GITHUB_REF_NAME#v}" ./linux/build.sh --arch x64
       - uses: actions/upload-artifact@v4
         with:
@@ -289,7 +288,6 @@ jobs:
         env:
           BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
         run: |
-          set -euo pipefail
           BINERP_VERSION="${GITHUB_REF_NAME#v}" ./linux/build.sh --arch arm64
       - uses: actions/upload-artifact@v4
         with:
