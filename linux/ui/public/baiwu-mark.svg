@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="百务 BAIWU 归一印">
+  <defs>
+    <linearGradient id="tile" x1="64" y1="48" x2="448" y2="464" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#172334"/>
+      <stop offset="1" stop-color="#0B1220"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="218" y1="234" x2="294" y2="310" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5EEAD4"/>
+      <stop offset="1" stop-color="#2DD4BF"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#tile)"/>
+  <rect x="68" y="68" width="376" height="376" rx="80" fill="none" stroke="#2DD4BF" stroke-opacity=".22" stroke-width="4"/>
+  <g fill="none" stroke="#F2F7F6" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M146 176h220"/>
+    <path d="M176 176v192"/>
+    <path d="M336 176v192"/>
+    <path d="M176 272h64"/>
+    <path d="M272 272h64"/>
+    <path d="M176 368h160"/>
+  </g>
+  <path d="M256 236l36 36-36 36-36-36z" fill="url(#accent)"/>
+  <path d="M256 256l16 16-16 16-16-16z" fill="#0B1220"/>
+  <circle cx="256" cy="136" r="8" fill="#2DD4BF"/>
+</svg>

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+  systemd-tmpfiles --create /usr/lib/tmpfiles.d/baiwu.conf >/dev/null 2>&1 || true
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  systemctl enable baiwu-helper.service >/dev/null 2>&1 || true
+  systemctl restart baiwu-helper.service >/dev/null 2>&1 || true
+fi
+
+#DEBHELPER#
+
+exit 0

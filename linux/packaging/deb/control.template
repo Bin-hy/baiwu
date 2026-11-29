@@ -1,0 +1,12 @@
+Package: baiwu
+Version: __VERSION__
+Section: net
+Priority: optional
+Architecture: __ARCH__
+Maintainer: BAIWU <baiwu@example.com>
+Installed-Size: __SIZE__
+Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libayatana-appindicator3-1, libdbus-1-3
+Recommends: gnome-keyring | kwallet
+Description: BAIWU enterprise network client
+ 百务 Linux 客户端：使用公司 OIDC 登录，注册设备并接入 EasyTier 企业网络。
+ 包含 Tauri UI、systemd 服务和 EasyTier core。
