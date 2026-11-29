@@ -1,5 +1,12 @@
 # 百务 Windows 客户端
 
+## 下载
+
+| 架构 | 安装包 | 校验 |
+|------|--------|------|
+| x64 | [BAIWU-Windows-x64.msi](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-x64.msi) | [SHA-256](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-x64.msi.sha256) |
+| ARM64 | [BAIWU-Windows-arm64.msi](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-arm64.msi) | [SHA-256](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-arm64.msi.sha256) |
+
 ## 组成
 
 - `ui/`：Tauri 2 + Vue 3 客户端与托盘

@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href="https://www.baiwu.gataccay.com">官网</a> ·
-  <a href="https://www.baiwu.gataccay.com/download/">下载 macOS 客户端</a> ·
+  <a href="https://www.baiwu.gataccay.com/download/">下载客户端</a> ·
   <a href="https://github.com/Bin-hy/baiwu/releases">Releases</a> ·
   <a href="https://github.com/Bin-hy/yufu">yufu SSO</a> ·
   <a href="deploy/README.md">部署指南</a> ·
@@ -33,13 +33,23 @@
 > [!IMPORTANT]
 > 百务不是 VPN 协议实现，也不是 EasyTier 的 fork。百务直接依赖 EasyTier 作为 VPN 数据面，并以 [yufu](https://github.com/Bin-hy/yufu) 作为自托管 OIDC 身份提供方，补齐企业接入所需的身份、设备、网络分配、凭据、信任和运维层。
 
+## 下载
+
+| 平台 | 安装包 | 校验 |
+|------|--------|------|
+| macOS 13+（Universal） | [BinERP-macos-universal.pkg](https://github.com/Bin-hy/baiwu/releases/latest/download/BinERP-macos-universal.pkg) | [SHA-256](https://github.com/Bin-hy/baiwu/releases/latest/download/BinERP-macos-universal.pkg.sha256) |
+| Windows x64 | [BAIWU-Windows-x64.msi](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-x64.msi) | [SHA-256](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-x64.msi.sha256) |
+| Windows ARM64 | [BAIWU-Windows-arm64.msi](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-arm64.msi) | [SHA-256](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-arm64.msi.sha256) |
+
+下载后请校验 SHA-256。macOS 首次安装可能被 Gatekeeper 拦截；Windows MSI 未签名时可能被 SmartScreen 提示为未知发布者。
+
 ## 为什么是百务
 
 企业接入的问题通常不是“缺一个 VPN 客户端”，而是身份、设备、网络和凭据分散在不同地方。
 
 | 统一身份 | 可信设备 | 可控网络 |
 |----------|----------|----------|
-| 员工用公司 OIDC 登录，不再共享一套网络密码。 | 每台设备有 P-256 密钥，私钥留在 Keychain。 | 网络、CIDR/IP 池、设备 IP 和 credential 都在控制面登记。 |
+| 员工用公司 OIDC 登录，不再共享一套网络密码。 | 每台设备有 P-256 密钥，私钥留在 Keychain / Credential Manager。 | 网络、CIDR/IP 池、设备 IP 和 credential 都在控制面登记。 |
 | 管理员获得可追踪的会话和设备记录。 | profile 由 Ed25519 签名，Helper 验签后建立隧道。 | 短期 credential 可轮换、撤销，并按后端 pin 信任。 |
 
 ## 架构
@@ -115,6 +125,12 @@ flowchart LR
 从 [最新 Release](https://github.com/Bin-hy/baiwu/releases/latest) 下载 `BinERP-macos-universal.pkg` 和 `.sha256`，双击安装，使用公司 OIDC 登录。
 
 要求 macOS 13+，同时支持 Apple Silicon 与 Intel。当前安装包未签名/未公证，首次安装可能需要在“系统设置 → 隐私与安全性”中放行。
+
+### Windows 客户端
+
+从 [最新 Release](https://github.com/Bin-hy/baiwu/releases/latest) 下载对应架构的 `BAIWU-Windows-x64.msi` 或 `BAIWU-Windows-arm64.msi`，校验 `.sha256` 后双击安装。首次安装需要一次管理员授权，日常连接不需要 UAC。
+
+要求 Windows 10 22H2/11，并安装 WebView2 Runtime。详细说明见 [windows/README.md](windows/README.md)。
 
 ### 后端镜像
 
@@ -319,9 +335,9 @@ export EASYTIER_CENTRAL_PASSWORD=...
 - `network_secret`、credential secret 与 SQLite 数据库都位于 2.7 控制面，必须纳入加密备份和访问控制。
 - BFF 与 2.7 API 应部署在同一管理网络；本地开发若通过 SSH 隧道访问，只把隧道用于管理 API，不进入 App profile。
 
-## 4. macOS 安装
+## 4. 客户端安装
 
-### 推荐：安装 pkg
+### macOS：安装 pkg
 
 发布包由 GitHub Actions 在 `v*` tag 构建，包含 App、Helper、EasyTier core 和 LaunchDaemon。可从 [Releases](https://github.com/Bin-hy/baiwu/releases) 下载：
 
@@ -334,7 +350,17 @@ export EASYTIER_CENTRAL_PASSWORD=...
 
 安装包构建、CI 变量、升级与卸载见 [`mac/Packaging/README.md`](mac/Packaging/README.md)。
 
-### 手动安装（开发）
+### Windows：安装 MSI
+
+1. 从 [Releases](https://github.com/Bin-hy/baiwu/releases) 下载 `BAIWU-Windows-x64.msi` 或 `BAIWU-Windows-arm64.msi` 和对应 `.sha256`。
+2. 用 PowerShell `Get-FileHash -Algorithm SHA256` 校验。
+3. 双击 MSI，完成一次管理员授权；安装器会注册并启动 `BAIWUService`。
+4. 打开百务，使用公司 OIDC 登录；托盘会显示连接状态。
+5. Windows 安装包未做 Authenticode/EV 签名，SmartScreen 可能提示未知发布者。
+
+Windows 的 Service、Wintun、日志和排障见 [`windows/README.md`](windows/README.md)。
+
+### macOS：手动安装（开发）
 
 1. 把 `百务.app` 拖入“应用程序”。
 2. ad-hoc 应用首次打开会被 Gatekeeper 拦截：右键“打开”，或在“系统设置 → 隐私与安全性”中允许。
