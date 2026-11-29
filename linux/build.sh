@@ -88,7 +88,10 @@ else
     BINERP_BASE_URL="$BASE_URL" npx tauri build --no-bundle
   )
   UI_SRC="$LINUX/ui/src-tauri/target/release/baiwu"
-  [[ -x "$UI_SRC" ]] || { echo "Tauri 没有产出 $UI_SRC" >&2; exit 1; }
+  if [[ ! -x "$UI_SRC" ]]; then
+    UI_SRC="$LINUX/ui/src-tauri/target/release/baiwu-linux"
+  fi
+  [[ -x "$UI_SRC" ]] || { echo "Tauri 没有产出可执行文件（baiwu/baiwu-linux）" >&2; exit 1; }
   install -m 0755 "$UI_SRC" "$ROOTFS/usr/bin/baiwu"
 fi
 
