@@ -1,6 +1,6 @@
 [package]
 name = "baiwu-windows"
-version = "0.4.0"
+version = "0.4.1"
 description = "BAIWU Windows client"
 authors = ["BAIWU"]
 edition = "2024"
@@ -28,7 +28,7 @@ hex = "0.4"
 url = "2"
 open = "5"
 dirs = "6"
-keyring = "3"
+keyring = { version = "3", features = ["windows-native", "apple-native"] }
 
 [profile.release]
 codegen-units = 1

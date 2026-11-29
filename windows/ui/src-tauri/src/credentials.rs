@@ -28,3 +28,18 @@ pub fn clear_session() {
     delete("username");
     delete("email");
 }
+
+#[cfg(all(test, target_os = "windows"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn credential_manager_round_trip() {
+        let key = "credential-round-trip-test";
+        delete(key);
+        set(key, "baiwu-test-value").expect("write credential");
+        assert_eq!(get(key).as_deref(), Some("baiwu-test-value"));
+        delete(key);
+        assert!(get(key).is_none());
+    }
+}

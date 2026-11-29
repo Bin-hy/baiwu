@@ -35,22 +35,22 @@ export const nav = [
 ] as const;
 
 export const fallbackRelease = {
-  version: '0.4.0',
-  tag: 'v0.4.0',
+  version: '0.4.1',
+  tag: 'v0.4.1',
   publishedAt: '2026-11-29',
-  releaseURL: 'https://github.com/Bin-hy/baiwu/releases/tag/v0.4.0',
+  releaseURL: 'https://github.com/Bin-hy/baiwu/releases/tag/v0.4.1',
   pkgURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BinERP-macos-universal.pkg',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BinERP-macos-universal.pkg',
   shaURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BinERP-macos-universal.pkg.sha256',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BinERP-macos-universal.pkg.sha256',
   windowsX64URL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BAIWU-Windows-x64.msi',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Windows-x64.msi',
   windowsArm64URL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BAIWU-Windows-arm64.msi',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Windows-arm64.msi',
   windowsX64ShaURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BAIWU-Windows-x64.msi.sha256',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Windows-x64.msi.sha256',
   windowsArm64ShaURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.0/BAIWU-Windows-arm64.msi.sha256',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Windows-arm64.msi.sha256',
 } as const;
 
 export const footerLinks = [

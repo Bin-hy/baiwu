@@ -2,7 +2,7 @@ package main
 
 const (
 	protocolVersion  = 2
-	serviceVersion   = "0.4.0"
+	serviceVersion   = "0.4.1"
 	pipeName         = `\\.\pipe\baiwu-service`
 	localListener    = 13020
 	localRPCPortal   = "127.0.0.1:15889"
