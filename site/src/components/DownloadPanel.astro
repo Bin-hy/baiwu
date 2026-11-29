@@ -13,19 +13,23 @@ import Icon from './Icon.astro';
         <Icon name="download" size={17} />
         下载 macOS 客户端
       </a>
+      <a class="button button-ghost-light" href={site.windowsX64Latest} data-win-x64-link>
+        <Icon name="download" size={16} />
+        Windows x64
+      </a>
+      <a class="button button-ghost-light" href={site.windowsArm64Latest} data-win-arm64-link>
+        <Icon name="download" size={16} />
+        Windows ARM64
+      </a>
       <a class="button button-ghost-light" href={site.releases} target="_blank" rel="noreferrer" data-release-link>
         <Icon name="external" size={16} />
         查看 Release
       </a>
-      <a class="button button-ghost-light" href="/download/#windows">
-        Windows 客户端
-      </a>
     </div>
     <div class="download-meta">
-      <span>macOS 13+</span>
-      <span>Apple Silicon + Intel</span>
-      <span>Universal pkg</span>
-      <span>未签名版需手动放行</span>
+      <span>macOS 13+ · Universal</span>
+      <span>Windows 10/11 · x64 / ARM64</span>
+      <span>安装包未签名</span>
     </div>
   </div>
   <div class="download-side">
@@ -41,12 +45,22 @@ import Icon from './Icon.astro';
         <a href={site.pkgLatest} data-pkg-link>下载</a>
       </div>
       <div class="release-file">
-        <span>SHA-256</span>
-        <a href={site.shaLatest} data-sha-link>校验</a>
+        <span>BAIWU-Windows-x64.msi</span>
+        <a href={fallbackRelease.windowsX64URL} data-win-x64-link>下载</a>
       </div>
       <div class="release-file">
-        <span>Gatekeeper</span>
-        <a href="/start/#gatekeeper">放行说明</a>
+        <span>BAIWU-Windows-arm64.msi</span>
+        <a href={fallbackRelease.windowsArm64URL} data-win-arm64-link>下载</a>
+      </div>
+      <div class="release-file">
+        <span>SHA-256</span>
+        <span>
+          <a href={site.shaLatest} data-sha-link>macOS</a>
+          ·
+          <a href={fallbackRelease.windowsX64ShaURL} data-win-x64-sha-link>x64</a>
+          ·
+          <a href={fallbackRelease.windowsArm64ShaURL} data-win-arm64-sha-link>ARM64</a>
+        </span>
       </div>
     </div>
   </div>
