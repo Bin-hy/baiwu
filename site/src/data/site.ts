@@ -21,6 +21,14 @@ export const site = {
     'https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-x64.msi.sha256',
   windowsArm64ShaLatest:
     'https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-arm64.msi.sha256',
+  linuxX64Latest:
+    'https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Linux-x64.deb',
+  linuxArm64Latest:
+    'https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Linux-arm64.deb',
+  linuxX64ShaLatest:
+    'https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Linux-x64.deb.sha256',
+  linuxArm64ShaLatest:
+    'https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Linux-arm64.deb.sha256',
   releaseApi: 'https://api.github.com/repos/Bin-hy/baiwu/releases/latest',
   releasesApi: 'https://api.github.com/repos/Bin-hy/baiwu/releases?per_page=6',
 } as const;
@@ -51,6 +59,14 @@ export const fallbackRelease = {
     'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Windows-x64.msi.sha256',
   windowsArm64ShaURL:
     'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Windows-arm64.msi.sha256',
+  linuxX64URL:
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Linux-x64.deb',
+  linuxArm64URL:
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Linux-arm64.deb',
+  linuxX64ShaURL:
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Linux-x64.deb.sha256',
+  linuxArm64ShaURL:
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Linux-arm64.deb.sha256',
 } as const;
 
 export const footerLinks = [

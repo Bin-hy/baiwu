@@ -209,12 +209,102 @@ jobs:
           path: windows/dist/*
           if-no-files-found: error
 
+  linux-amd64:
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:22.04
+    environment:
+      name: production
+      url: https://baiwu.gataccay.com
+    steps:
+      - name: Install git
+        run: apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates curl
+      - uses: actions/checkout@v4
+      - name: Verify release notes
+        run: test -s ".github/release-notes/${GITHUB_REF_NAME}.md"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.5"
+          cache-dependency-path: linux/service/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: linux/ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: linux/ui/src-tauri
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential pkg-config unzip dpkg-dev python3 \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev xz-utils
+      - name: Build Linux x64 deb
+        env:
+          BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
+        run: |
+          set -euo pipefail
+          BINERP_VERSION="${GITHUB_REF_NAME#v}" ./linux/build.sh --arch x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x64
+          path: linux/dist/*
+          if-no-files-found: error
+
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: ubuntu:22.04
+    environment:
+      name: production
+      url: https://baiwu.gataccay.com
+    steps:
+      - name: Install git
+        run: apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates curl
+      - uses: actions/checkout@v4
+      - name: Verify release notes
+        run: test -s ".github/release-notes/${GITHUB_REF_NAME}.md"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.5"
+          cache-dependency-path: linux/service/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: linux/ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: linux/ui/src-tauri
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential pkg-config unzip dpkg-dev python3 \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev xz-utils
+      - name: Build Linux arm64 deb
+        env:
+          BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
+        run: |
+          set -euo pipefail
+          BINERP_VERSION="${GITHUB_REF_NAME#v}" ./linux/build.sh --arch arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-arm64
+          path: linux/dist/*
+          if-no-files-found: error
+
   publish:
     needs:
       - backend-image
       - macos-package
       - windows-x64
       - windows-arm64
+      - linux-amd64
+      - linux-arm64
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -236,6 +326,16 @@ jobs:
           name: windows-arm64
           path: dist/windows-arm64
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-x64
+          path: dist/linux-x64
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-arm64
+          path: dist/linux-arm64
+
       - uses: softprops/action-gh-release@v2
         with:
           name: 百务 BAIWU ${{ github.ref_name }}
@@ -252,3 +352,7 @@ jobs:
             dist/windows-x64/BAIWU-Windows-x64.msi.sha256
             dist/windows-arm64/BAIWU-Windows-arm64.msi
             dist/windows-arm64/BAIWU-Windows-arm64.msi.sha256
+            dist/linux-x64/BAIWU-Linux-x64.deb
+            dist/linux-x64/BAIWU-Linux-x64.deb.sha256
+            dist/linux-arm64/BAIWU-Linux-arm64.deb
+            dist/linux-arm64/BAIWU-Linux-arm64.deb.sha256

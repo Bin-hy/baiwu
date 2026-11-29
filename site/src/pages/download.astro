@@ -7,8 +7,8 @@ import { fallbackRelease, site } from '../data/site';
 ---
 
 <BaseLayout
-  title="下载 macOS 与 Windows 客户端｜百务 BAIWU"
-  description="下载百务 macOS 与 Windows 客户端。macOS 支持 Apple Silicon/Intel，Windows 支持 x64/ARM64，均包含 Helper、EasyTier core 和企业网络配置。"
+  title="下载 macOS、Windows 与 Linux 客户端｜百务 BAIWU"
+  description="下载百务 macOS、Windows 与 Linux 客户端。macOS 支持 Apple Silicon/Intel，Windows 支持 x64/ARM64，Linux 支持 Ubuntu 22.04/24.04 x64/ARM64，均包含 Helper、EasyTier core 和企业网络配置。"
   canonicalPath="/download/"
 >
   <section class="page-hero">
@@ -18,6 +18,7 @@ import { fallbackRelease, site } from '../data/site';
         <h1 class="page-title">下载百务，接入你的企业网络</h1>
         <p class="page-lead">
           一个 pkg 包含 App、Helper、EasyTier core 和 LaunchDaemon。
+          Linux 使用 deb 安装 Tauri 客户端、systemd Helper 和 EasyTier core。
           安装后使用公司 OIDC 登录，不需要手工配置网络名、peer、secret 或 core 路径。
         </p>
       </div>
@@ -44,6 +45,10 @@ import { fallbackRelease, site } from '../data/site';
       <div style="height: 18px"></div>
       <div class="note">
         Windows 客户端使用 per-machine MSI；首次安装需要一次管理员授权。未签名版本可能被 SmartScreen 提示为未知发布者。
+      </div>
+      <div style="height: 18px"></div>
+      <div class="note">
+        Linux 客户端使用 deb + systemd；支持 Ubuntu 22.04/24.04 的 x64 与 ARM64。deb 未做包签名，请先校验 SHA-256。
       </div>
     </div>
   </section>
@@ -77,6 +82,15 @@ import { fallbackRelease, site } from '../data/site';
           </ul>
         </article>
         <article class="content-card">
+          <h3>Linux 客户端</h3>
+          <ul class="bullet-list">
+            <li>Ubuntu 22.04 或 24.04 LTS</li>
+            <li>x64 或 ARM64</li>
+            <li>需要 WebKitGTK 4.1；托盘可选 AppIndicator</li>
+            <li>安装时需要一次管理员授权</li>
+          </ul>
+        </article>
+        <article class="content-card">
           <h3>服务端</h3>
           <ul class="bullet-list">
             <li>当前后端提供 OIDC 登录和 profile 公钥</li>
@@ -84,6 +98,29 @@ import { fallbackRelease, site } from '../data/site';
             <li>EasyTier central 或 proxy 节点可达</li>
           </ul>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="linux">
+    <div class="container split-grid">
+      <div>
+        <span class="eyebrow">Linux · Ubuntu 22.04/24.04</span>
+        <h2 class="section-title" style="margin-top: 12px;">deb 安装与系统服务</h2>
+        <p class="section-copy" style="margin-top: 16px;">
+          Linux 客户端通过 systemd 管理 Helper、profile 验签和 EasyTier core。安装需要一次管理员授权，日常连接不需要 sudo。
+        </p>
+      </div>
+      <div class="content-card">
+        <h3>安装流程</h3>
+        <ul class="bullet-list">
+          <li>下载对应架构的 deb 和 SHA-256</li>
+          <li>通过 <code>sha256sum</code> 校验</li>
+          <li>执行 <code>sudo apt install ./BAIWU-Linux-x64.deb</code></li>
+          <li>启动百务，使用公司 OIDC 登录</li>
+        </ul>
+        <div class="code-block" style="margin-top: 16px;"><code>systemctl status baiwu-helper</code></div>
+        <p class="note" style="margin-top: 18px;">GNOME 默认不显示托盘，可安装 AppIndicator 扩展；没有托盘时主窗口和单实例仍可用。</p>
       </div>
     </div>
   </section>

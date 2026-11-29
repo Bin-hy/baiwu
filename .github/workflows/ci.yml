@@ -92,3 +92,74 @@ jobs:
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  linux:
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:22.04
+    timeout-minutes: 45
+    steps:
+      - name: Install git
+        run: apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates curl
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.5"
+          cache-dependency-path: linux/service/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: linux/ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: linux/ui/src-tauri
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential pkg-config unzip dpkg-dev python3 \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev xz-utils
+      - run: go test ./...
+        working-directory: linux/service
+      - run: go vet ./...
+        working-directory: linux/service
+      - run: npm ci && npm run build
+        working-directory: linux/ui
+      - run: cargo test
+        working-directory: linux/ui/src-tauri
+      - name: Build deb
+        env:
+          BINERP_BASE_URL: https://baiwu.gataccay.com
+        run: ./linux/build.sh --arch x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb
+          path: |
+            linux/dist/BAIWU-Linux-x64.deb
+            linux/dist/BAIWU-Linux-x64.deb.sha256
+          if-no-files-found: error
+
+  installation-smoke:
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-deb
+          path: dist
+      - name: Install deb
+        run: sudo apt-get update && sudo apt-get install -y ./dist/BAIWU-Linux-x64.deb
+      - name: Verify service
+        run: |
+          for i in $(seq 1 20); do
+            systemctl is-active --quiet baiwu-helper.service && break
+            sleep 1
+          done
+          systemctl is-active baiwu-helper.service
+          test -S /run/baiwu/helper.sock
+          test -d /var/log/baiwu
+      - name: Uninstall
+        run: sudo dpkg -r baiwu && ! systemctl is-active baiwu-helper.service

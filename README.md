@@ -40,8 +40,10 @@
 | macOS 13+（Universal） | [BinERP-macos-universal.pkg](https://github.com/Bin-hy/baiwu/releases/latest/download/BinERP-macos-universal.pkg) | [SHA-256](https://github.com/Bin-hy/baiwu/releases/latest/download/BinERP-macos-universal.pkg.sha256) |
 | Windows x64 | [BAIWU-Windows-x64.msi](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-x64.msi) | [SHA-256](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-x64.msi.sha256) |
 | Windows ARM64 | [BAIWU-Windows-arm64.msi](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-arm64.msi) | [SHA-256](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Windows-arm64.msi.sha256) |
+| Ubuntu 22.04/24.04 x64 | [BAIWU-Linux-x64.deb](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Linux-x64.deb) | [SHA-256](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Linux-x64.deb.sha256) |
+| Ubuntu 22.04/24.04 ARM64 | [BAIWU-Linux-arm64.deb](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Linux-arm64.deb) | [SHA-256](https://github.com/Bin-hy/baiwu/releases/latest/download/BAIWU-Linux-arm64.deb.sha256) |
 
-下载后请校验 SHA-256。macOS 首次安装可能被 Gatekeeper 拦截；Windows MSI 未签名时可能被 SmartScreen 提示为未知发布者。
+下载后请校验 SHA-256。macOS 首次安装可能被 Gatekeeper 拦截；Windows MSI 未签名时可能被 SmartScreen 提示为未知发布者；Linux deb 未做包签名。
 
 ## 为什么是百务
 
@@ -64,6 +66,14 @@ flowchart LR
         Helper --> Core
     end
 
+    subgraph Linux["Linux 客户端"]
+        LApp["百务 App<br/>Tauri · OIDC"]
+        LHelper["baiwu-helper<br/>systemd · 验签 · trust pin"]
+        LCore["easytier-core<br/>TUN · Split Tunnel"]
+        LApp --- LHelper
+        LHelper --> LCore
+    end
+
     BFF["百务 BFF<br/>Go · Vue · SQLite<br/>身份 · 设备 · IPAM · 审计"]
     IdP["yufu<br/>OIDC identity provider"]
     Central["EasyTier 2.7 central<br/>gateway · credential"]
@@ -72,9 +82,12 @@ flowchart LR
 
     App -->|OIDC authorize| IdP
     App -->|HTTPS / session| BFF
+    LApp -->|OIDC authorize| IdP
+    LApp -->|HTTPS / session| BFF
     BFF -->|token exchange| IdP
     BFF -->|central API| Central
     Core <-->|加密隧道| Central
+    LCore <-->|加密隧道| Central
     Central <--> Proxy
     Proxy <--> Intranet
 ```
@@ -97,12 +110,13 @@ flowchart LR
 
 **百务负责：**
 
-- 调用 yufu OIDC 完成 Mac 登录，并在控制面建立用户会话
+- 调用 yufu OIDC 完成 macOS/Windows/Linux 登录，并在控制面建立用户会话
 - 设备注册、P-256 设备签名
 - 网络登记、CIDR/IP 池和设备虚拟 IP 分配
 - 通过 EasyTier central credential API（或兼容 SSH 路径）签发、轮换、撤销短期 credential
 - Ed25519 profile 签名、Helper 验签、后端公钥 pin 和显式信任
 - macOS 原生工作台、菜单栏、Split Tunnel、自动更新
+- Linux Tauri 工作台、systemd Helper、TUN、Split Tunnel
 - 管理端、审计、凭据生命周期和多后端部署
 
 默认使用 EasyTier 2.7.1 central credential API；保留 EasyTier 2.6.4/SSH 管理路径用于兼容已有节点。EasyTier 的 group ACL 不被百务当作强 ACL，设备边界仍以 credential、网络隔离和主机控制为准。
@@ -170,6 +184,7 @@ server/   Go 控制面 + 内嵌 Vue 管理端
 web/      Vue 3 + TypeScript 管理端源码
 mac/      SwiftUI 客户端、Go Helper、构建与安装脚本
 windows/  Tauri + Vue 客户端、Go Windows Service、MSI 构建
+linux/    Tauri + Vue 客户端、Go Helper、systemd 与 deb 构建
 site/     Astro 品牌官网
 assets/   归一印与 App 图标 SVG
 deploy/   Compose、环境变量、systemd、Caddy/Nginx 示例
@@ -225,6 +240,18 @@ Windows 核心客户端由 Tauri 2 + Vue UI、Go Windows Service 和 EasyTier Wi
 ```
 
 产物为 `windows/dist/BAIWU-Windows-x64.msi` 或 `arm64.msi`。v0.4.0 起 Windows x64/ARM64 MSI 随 GitHub Release 发布；真实 Windows 登录、Wintun 和跨设备隧道仍需在设备上验收。详细说明见 `windows/README.md`。
+
+### Linux 客户端
+
+Linux 核心客户端由 Tauri 2 + Vue UI、Go Helper（systemd，root）和 EasyTier Linux core 组成。需要 Ubuntu 22.04/24.04、Go 1.26.5、Node 22、Rust stable、WebKitGTK 4.1 与 AppIndicator 开发包。
+
+```bash
+./linux/build.sh --arch x64
+# 或
+./linux/build.sh --arch arm64
+```
+
+产物为 `linux/dist/BAIWU-Linux-x64.deb` 或 `arm64.deb`。构建必须在 `ubuntu:22.04` 环境完成，以保证 glibc 2.35 基线。详细说明见 `linux/README.md`。
 
 
 ## 2. 配置
@@ -329,9 +356,11 @@ export EASYTIER_CENTRAL_PASSWORD=...
 
 `deploy/` 提供 `binerp-et-web.service` 和 `binerp-et-proxy.service` 模板：
 
-- `binerp-et-web`：central API 只监听 127.0.0.1:11211，网关/config-server 监听 11010。
+- `binerp-et-web`：central API 只监听 127.0.0.1:11211，网关/config-server 监听 11010；启用 `--gateway-relay-data`，为无法完成 P2P 的客户端提供中继。
 - `binerp-et-proxy`：在管理节点运行 2.7 core，分配 `10.14.0.1/16`，连接本地 gateway。
 - proxy 使用 API 生成的长期 credential（建议 90 天并纳入轮换）；credential 放在 600 权限的 EnvironmentFile。
+- 2.7.1 central credential API 生成的 credential 固定 `allow_relay=false`；需要 relay 时由 central gateway 的 `--gateway-relay-data` 承担，不依赖 credential 中继权限。
+- 11010 只能由一个进程监听；不要同时运行独立的 EasyTier node 和 `binerp-et-web`，否则 central 会因端口冲突反复退出。
 - `network_secret`、credential secret 与 SQLite 数据库都位于 2.7 控制面，必须纳入加密备份和访问控制。
 - BFF 与 2.7 API 应部署在同一管理网络；本地开发若通过 SSH 隧道访问，只把隧道用于管理 API，不进入 App profile。
 
@@ -422,7 +451,7 @@ Cloudflare Pages 的 Root directory 填 `site`，Build command 填 `npm ci && np
 每次 `v*` 发布都会推送后端镜像：
 
 ```text
-ghcr.io/bin-hy/baiwu:v0.4.1
+ghcr.io/bin-hy/baiwu:v0.5.0
 ghcr.io/bin-hy/baiwu:latest
 ```
 
@@ -484,11 +513,11 @@ SSH 身份放在服务用户 home：
 发布前编写 `.github/release-notes/v<version>.md`，然后推送 tag：
 
 ```bash
-git tag v0.4.1
-git push origin v0.4.1
+git tag v0.5.0
+git push origin v0.5.0
 ```
 
-workflow 会同时构建后端多架构镜像和 macOS pkg，二者成功后创建 GitHub Release；Release notes 从版本文件读取。
+workflow 会同时构建后端多架构镜像、macOS pkg、Windows MSI 和 Linux deb，全部成功后创建 GitHub Release；Release notes 从版本文件读取。
 
 ## 7. 备份与恢复
 
@@ -548,4 +577,5 @@ docker build -t binerp-backend:test .
 - 不做 Network Extension；Helper 需要 root LaunchDaemon 和一次安装授权。
 - 不做 Developer ID/公证；正式外部分发前需要签名与公证。ad-hoc 重新构建后，macOS 可能要求重新授权 Keychain 设备密钥。
 - 不做 HA、多实例、Postgres、Redis。
-- Windows 核心客户端已随 v0.4.1 发布 MSI；真实 Windows 登录与跨平台隧道仍需真机验收。
+- Windows 核心客户端已随 v0.5.0 发布 MSI；真实 Windows 登录与跨平台隧道仍需真机验收。
+- Linux 一期只支持 Ubuntu 22.04/24.04 的 deb；已完成容器/CI 构建与安装 smoke，真实桌面登录与隧道仍需企业内验收。不做自动更新、apt 仓库、无头 CLI 或 Fedora/RHEL 包。GNOME 托盘依赖 AppIndicator 扩展，缺失时以主窗口为准。

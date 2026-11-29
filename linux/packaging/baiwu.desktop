@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=百务
+Comment=接入企业网络
+Exec=baiwu
+Icon=baiwu
+Terminal=false
+Type=Application
+Categories=Network;Utility;

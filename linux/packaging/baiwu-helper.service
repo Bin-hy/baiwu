@@ -1,0 +1,20 @@
+[Unit]
+Description=BAIWU Helper
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/baiwu/baiwu-helper --socket /run/baiwu/helper.sock --core /usr/lib/baiwu/easytier-core --config /var/lib/baiwu/client.toml --trust /var/lib/baiwu/trust.json --log /var/log/baiwu/core.log --helper-log /var/log/baiwu/helper.log
+RuntimeDirectory=baiwu
+RuntimeDirectoryMode=0755
+StateDirectory=baiwu
+StateDirectoryMode=0755
+WorkingDirectory=/var/lib/baiwu
+UMask=0027
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

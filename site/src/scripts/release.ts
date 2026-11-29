@@ -95,6 +95,10 @@ export async function hydrateLatestRelease() {
     ['[data-win-arm64-link]', 'BAIWU-Windows-arm64.msi'],
     ['[data-win-x64-sha-link]', 'BAIWU-Windows-x64.msi.sha256'],
     ['[data-win-arm64-sha-link]', 'BAIWU-Windows-arm64.msi.sha256'],
+    ['[data-linux-x64-link]', 'BAIWU-Linux-x64.deb'],
+    ['[data-linux-arm64-link]', 'BAIWU-Linux-arm64.deb'],
+    ['[data-linux-x64-sha-link]', 'BAIWU-Linux-x64.deb.sha256'],
+    ['[data-linux-arm64-sha-link]', 'BAIWU-Linux-arm64.deb.sha256'],
   ];
   for (const [selector, assetName] of windowsLinks) {
     const url = exactAssetURL(release, assetName);

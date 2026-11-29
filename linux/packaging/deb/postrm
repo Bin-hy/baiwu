@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "purge" ]; then
+  rm -rf /var/lib/baiwu /var/log/baiwu
+fi
+systemctl daemon-reload >/dev/null 2>&1 || true
+
+#DEBHELPER#
+
+exit 0

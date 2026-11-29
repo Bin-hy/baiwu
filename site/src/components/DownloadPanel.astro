@@ -5,9 +5,9 @@ import Icon from './Icon.astro';
 
 <div class="download-card" data-download-panel data-reveal>
   <div class="download-copy">
-    <span class="eyebrow section-kicker">macOS / Windows 客户端</span>
+    <span class="eyebrow section-kicker">macOS / Windows / Linux 客户端</span>
     <h2>把企业网络放进一个原生工作台</h2>
-    <p>macOS 与 Windows 都使用公司 OIDC 登录，自动注册设备并连接。安装包内置 Helper、Windows Service、EasyTier core 和 Wintun，不需要手工配置网络。</p>
+    <p>macOS、Windows 与 Linux 都使用公司 OIDC 登录，自动注册设备并连接。安装包内置 Helper、系统服务、EasyTier core 和 TUN 依赖，不需要手工配置网络。</p>
     <div class="download-actions">
       <a class="button button-mint" href={site.pkgLatest} data-pkg-link>
         <Icon name="download" size={17} />
@@ -21,6 +21,14 @@ import Icon from './Icon.astro';
         <Icon name="download" size={16} />
         Windows ARM64
       </a>
+      <a class="button button-ghost-light" href={site.linuxX64Latest} data-linux-x64-link>
+        <Icon name="download" size={16} />
+        Linux x64
+      </a>
+      <a class="button button-ghost-light" href={site.linuxArm64Latest} data-linux-arm64-link>
+        <Icon name="download" size={16} />
+        Linux ARM64
+      </a>
       <a class="button button-ghost-light" href={site.releases} target="_blank" rel="noreferrer" data-release-link>
         <Icon name="external" size={16} />
         查看 Release
@@ -29,6 +37,7 @@ import Icon from './Icon.astro';
     <div class="download-meta">
       <span>macOS 13+ · Universal</span>
       <span>Windows 10/11 · x64 / ARM64</span>
+      <span>Ubuntu 22.04/24.04 · x64 / ARM64</span>
       <span>安装包未签名</span>
     </div>
   </div>
@@ -53,6 +62,14 @@ import Icon from './Icon.astro';
         <a href={fallbackRelease.windowsArm64URL} data-win-arm64-link>下载</a>
       </div>
       <div class="release-file">
+        <span>BAIWU-Linux-x64.deb</span>
+        <a href={site.linuxX64Latest} data-linux-x64-link>下载</a>
+      </div>
+      <div class="release-file">
+        <span>BAIWU-Linux-arm64.deb</span>
+        <a href={site.linuxArm64Latest} data-linux-arm64-link>下载</a>
+      </div>
+      <div class="release-file">
         <span>SHA-256</span>
         <span>
           <a href={site.shaLatest} data-sha-link>macOS</a>
@@ -60,6 +77,10 @@ import Icon from './Icon.astro';
           <a href={fallbackRelease.windowsX64ShaURL} data-win-x64-sha-link>x64</a>
           ·
           <a href={fallbackRelease.windowsArm64ShaURL} data-win-arm64-sha-link>ARM64</a>
+          ·
+          <a href={site.linuxX64ShaLatest} data-linux-x64-sha-link>Linux x64</a>
+          ·
+          <a href={site.linuxArm64ShaLatest} data-linux-arm64-sha-link>Linux ARM64</a>
         </span>
       </div>
     </div>
