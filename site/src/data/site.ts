@@ -43,30 +43,30 @@ export const nav = [
 ] as const;
 
 export const fallbackRelease = {
-  version: '0.4.1',
-  tag: 'v0.4.1',
-  publishedAt: '2026-11-29',
-  releaseURL: 'https://github.com/Bin-hy/baiwu/releases/tag/v0.4.1',
+  version: '0.5.0',
+  tag: 'v0.5.0',
+  publishedAt: '2026-11-30',
+  releaseURL: 'https://github.com/Bin-hy/baiwu/releases/tag/v0.5.0',
   pkgURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BinERP-macos-universal.pkg',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.5.0/BinERP-macos-universal.pkg',
   shaURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BinERP-macos-universal.pkg.sha256',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.5.0/BinERP-macos-universal.pkg.sha256',
   windowsX64URL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Windows-x64.msi',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.5.0/BAIWU-Windows-x64.msi',
   windowsArm64URL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Windows-arm64.msi',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.5.0/BAIWU-Windows-arm64.msi',
   windowsX64ShaURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Windows-x64.msi.sha256',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.5.0/BAIWU-Windows-x64.msi.sha256',
   windowsArm64ShaURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Windows-arm64.msi.sha256',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.5.0/BAIWU-Windows-arm64.msi.sha256',
   linuxX64URL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Linux-x64.deb',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.5.0/BAIWU-Linux-x64.deb',
   linuxArm64URL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Linux-arm64.deb',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.5.0/BAIWU-Linux-arm64.deb',
   linuxX64ShaURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Linux-x64.deb.sha256',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.5.0/BAIWU-Linux-x64.deb.sha256',
   linuxArm64ShaURL:
-    'https://github.com/Bin-hy/baiwu/releases/download/v0.4.1/BAIWU-Linux-arm64.deb.sha256',
+    'https://github.com/Bin-hy/baiwu/releases/download/v0.5.0/BAIWU-Linux-arm64.deb.sha256',
 } as const;
 
 export const footerLinks = [
