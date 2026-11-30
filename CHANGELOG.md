@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Windows 与 Linux 客户端新增应用内更新检查、下载和安装引导，与 macOS 共用后端平台资产配置。
+- 三端下载更新时校验 Release 提供的 SHA-256；校验失败不启动安装器。
+- macOS 安装后检测安装目录版本并提示重启；Linux 通过 `dpkg-query` 检测已安装版本并提供重启入口。
+- 后端 `/api/client/config` 返回 `update_assets` 平台资产映射，保留旧版 macOS 字段。
+- CI 校验 pkg/MSI/deb 版本与发布 tag 一致，并增加 Windows 升级保留数据 smoke。
+
+### Changed
+
+- Windows/Linux 构建版本由发布 tag 注入，不再依赖手工同步配置文件。
+- Windows MSI 升级保留配置、profile 信任和日志；只有显式完整卸载才清理。
+- macOS preinstall 清理历史 `BinERP.app`/`BAIWU.app`，postinstall 刷新 LaunchServices。
+
+### Fixed
+
+- 修复 Windows MSI 升级删除 `%ProgramData%\BAIWU` 导致升级后需要重新信任的问题。
+- 修复 Windows 发布包版本不随 tag 更新的问题。
+
 ## [0.5.0] - 2026-11-30
 
 ### Added

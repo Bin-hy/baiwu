@@ -9,7 +9,7 @@ usage() {
 ARCH="x64"
 UI_BINARY=""
 ET_VERSION="v2.7.1"
-VERSION="${BINERP_VERSION:-0.5.0}"
+VERSION="${BINERP_VERSION:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -43,11 +43,10 @@ for tool in dpkg-deb readelf sha256sum unzip curl python3; do
 done
 
 CONF_VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$LINUX/ui/src-tauri/tauri.conf.json")"
-if [[ "$CONF_VERSION" != "$VERSION" ]]; then
-  echo "版本不一致：BINERP_VERSION=$VERSION，tauri.conf.json=$CONF_VERSION" >&2
-  echo "发布前请同步 Cargo.toml、tauri.conf.json、package.json 和版本号" >&2
-  exit 1
+if [[ -z "$VERSION" ]]; then
+  VERSION="$CONF_VERSION"
 fi
+VERSION="${VERSION#v}"
 
 echo "构建 BAIWU Linux $ARCH ($DEB_ARCH)，版本 $VERSION"
 rm -rf "$ROOTFS"
@@ -85,7 +84,7 @@ else
   (
     cd "$LINUX/ui"
     npm ci
-    BINERP_BASE_URL="$BASE_URL" npx tauri build --no-bundle
+    BINERP_BASE_URL="$BASE_URL" npx tauri build --no-bundle --config "{\"version\":\"$VERSION\"}"
   )
   UI_SRC="$LINUX/ui/src-tauri/target/release/baiwu"
   if [[ ! -x "$UI_SRC" ]]; then

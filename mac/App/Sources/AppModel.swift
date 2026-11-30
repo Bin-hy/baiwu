@@ -60,6 +60,7 @@ final class AppModel: ObservableObject {
     @Published var requestedSection: AppSection?
     @Published var updateInfo: UpdateInfo?
     @Published var updateError: String?
+    @Published var installedUpdateVersion: String?
     @Published var checkingUpdate = false
     @Published var downloadingUpdate = false
 
@@ -81,6 +82,7 @@ final class AppModel: ObservableObject {
     private static let emailAccount = "email"
     private static let updateCheckKey = "binerp.update.lastCheckAt"
     private static let skippedUpdateKey = "binerp.update.skippedVersion"
+    private static let installedAppPath = "/Applications/百务.app"
 
     init() {
         let override = UserDefaults.standard.string(forKey: Self.serverKey)?
@@ -202,6 +204,9 @@ final class AppModel: ObservableObject {
         if tick % 1800 == 0 {
             await checkForUpdates()
         }
+        if tick % 30 == 0 {
+            checkInstalledVersion()
+        }
         guard !busy else { return }
         await refreshHelper(publishMessage: true)
     }
@@ -229,10 +234,9 @@ final class AppModel: ObservableObject {
             updateInfo = nil
             return
         }
-        let asset = runtime?.updateAssetName?.isEmpty == false
-            ? runtime!.updateAssetName!
-            : AppConfig.updateAssetName
-        guard let latest = await UpdateService.checkLatest(feed: effectiveFeed, assetName: asset),
+        let asset = UpdateService.macOSAssetName(runtime: runtime)
+        let checksum = asset + ".sha256"
+        guard let latest = await UpdateService.checkLatest(feed: effectiveFeed, assetName: asset, checksumName: checksum),
               UpdateService.isNewer(latest.version, than: AppConfig.version) else {
             updateInfo = nil
             return
@@ -259,9 +263,27 @@ final class AppModel: ObservableObject {
         message = "正在下载更新…"
         Task {
             do {
+                guard let checksumURL = info.checksumURL else {
+                    throw OIDCError.message("更新源未提供校验值，已取消下载")
+                }
+                let (checksumData, checksumResponse) = try await URLSession.shared.data(from: checksumURL)
+                guard let checksumHTTP = checksumResponse as? HTTPURLResponse, (200..<300).contains(checksumHTTP.statusCode) else {
+                    throw OIDCError.message("下载校验值失败（HTTP \((checksumResponse as? HTTPURLResponse)?.statusCode ?? 0)）")
+                }
+                let checksumText = String(decoding: checksumData, as: UTF8.self)
+                let expected = checksumText.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
+                guard !expected.isEmpty else {
+                    throw OIDCError.message("更新校验值格式无效")
+                }
+
                 let (temporary, response) = try await URLSession.shared.download(from: info.downloadURL)
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                     throw OIDCError.message("下载更新失败（HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)）")
+                }
+                let payload = try Data(contentsOf: temporary)
+                guard UpdateService.verifySHA256(data: payload, expected: expected) else {
+                    try? FileManager.default.removeItem(at: temporary)
+                    throw OIDCError.message("更新包 SHA-256 校验失败，已取消安装")
                 }
                 let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
                     ?? FileManager.default.temporaryDirectory
@@ -277,6 +299,32 @@ final class AppModel: ObservableObject {
                 downloadingUpdate = false
                 updateError = error.localizedDescription
                 message = updateError ?? "下载更新失败"
+            }
+        }
+    }
+
+    func checkInstalledVersion() {
+        let installedURL = URL(fileURLWithPath: Self.installedAppPath).resolvingSymlinksInPath().standardizedFileURL
+        let runningURL = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL
+        guard runningURL.path == installedURL.path,
+              let bundle = Bundle(url: installedURL),
+              let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else {
+            installedUpdateVersion = nil
+            return
+        }
+        installedUpdateVersion = UpdateService.isNewer(version, than: AppConfig.version) ? version : nil
+    }
+
+    func relaunch() {
+        let url = URL(fileURLWithPath: Self.installedAppPath)
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { [weak self] _, error in
+            Task { @MainActor in
+                guard let self else { return }
+                if let error {
+                    self.updateError = "重启失败：\(error.localizedDescription)"
+                    return
+                }
+                NSApp.terminate(nil)
             }
         }
     }

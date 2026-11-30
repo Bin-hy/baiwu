@@ -34,6 +34,12 @@ interface CommandError {
   code?: string;
   message?: string;
 }
+interface UpdateView {
+  current_version: string;
+  latest_version: string;
+  notes?: string;
+  release_url?: string;
+}
 
 const booting = ref(true);
 const busy = ref(false);
@@ -46,6 +52,11 @@ const backendDraft = ref("");
 const error = ref("");
 const trustMismatch = ref(false);
 const settingsOpen = ref(false);
+const appVersion = ref("");
+const updateInfo = ref<UpdateView>();
+const updateError = ref("");
+const updateChecking = ref(false);
+const updateDownloading = ref(false);
 let pollTimer: number | undefined;
 let unlistenTray: UnlistenFn | undefined;
 let unlistenFocus: UnlistenFn | undefined;
@@ -217,6 +228,54 @@ async function openLogs() {
   }
 }
 
+async function checkUpdates(force = false) {
+  if (updateChecking.value) return;
+  updateChecking.value = true;
+  try {
+    const view = await invoke<UpdateView | null>("check_update", { force });
+    updateInfo.value = view ?? undefined;
+    updateError.value = "";
+  } catch (err) {
+    if (force) updateError.value = messageOf(err).message;
+  } finally {
+    updateChecking.value = false;
+  }
+}
+
+async function skipUpdate() {
+  if (!updateInfo.value) return;
+  try {
+    await invoke("skip_update", { version: updateInfo.value.latest_version });
+    updateInfo.value = undefined;
+    updateError.value = "";
+  } catch (err) {
+    updateError.value = messageOf(err).message;
+  }
+}
+
+async function downloadUpdate() {
+  if (!updateInfo.value || updateDownloading.value) return;
+  updateDownloading.value = true;
+  updateError.value = "";
+  try {
+    const path = await invoke<string>("download_update");
+    updateInfo.value = undefined;
+    await invoke("install_update", { path });
+  } catch (err) {
+    updateError.value = messageOf(err).message;
+  } finally {
+    updateDownloading.value = false;
+  }
+}
+
+async function loadAppVersion() {
+  try {
+    appVersion.value = await invoke<string>("app_version");
+  } catch {
+    appVersion.value = "";
+  }
+}
+
 function startPolling() {
   window.clearInterval(pollTimer);
   pollTimer = window.setInterval(() => {
@@ -226,6 +285,8 @@ function startPolling() {
 
 onMounted(async () => {
   await bootstrap();
+  await loadAppVersion();
+  void checkUpdates(false);
   startPolling();
   try {
     unlistenTray = await listen<string>("tray-action", (event) => {
@@ -309,6 +370,14 @@ onBeforeUnmount(() => {
           当前后端的 profile 公钥与 Service 已 pin 的公钥不一致。
           <button class="link-button" @click="trustBackend">信任新后端并重连</button>
         </div>
+        <div v-if="updateInfo" class="notice info">
+          发现新版本 v{{ updateInfo.latest_version }}（当前 {{ appVersion || updateInfo.current_version }}）。
+          <button class="link-button" :disabled="updateDownloading" @click="downloadUpdate">
+            {{ updateDownloading ? "下载中…" : "下载并安装" }}
+          </button>
+          <button class="link-button" @click="skipUpdate">稍后</button>
+        </div>
+        <div v-if="updateError" class="notice error">更新：{{ updateError }}</div>
 
         <template v-if="!settingsOpen">
           <div class="hero-card">
@@ -395,6 +464,24 @@ onBeforeUnmount(() => {
             <div class="actions">
               <button class="quiet" @click="openLogs">打开日志位置</button>
               <button class="quiet" @click="refresh">刷新状态</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <span class="eyebrow">更新</span>
+            <h2>应用更新</h2>
+            <div class="settings-row"><span>当前版本</span><strong>{{ appVersion || "—" }}</strong></div>
+            <div v-if="updateInfo" class="settings-row"><span>最新版本</span><strong>v{{ updateInfo.latest_version }}</strong></div>
+            <p v-if="updateInfo?.notes" class="muted">{{ updateInfo.notes }}</p>
+            <div v-if="updateError" class="notice error">{{ updateError }}</div>
+            <div class="actions">
+              <button class="quiet" :disabled="updateChecking" @click="checkUpdates(true)">
+                {{ updateChecking ? "检查中…" : "检查更新" }}
+              </button>
+              <button v-if="updateInfo" class="primary" :disabled="updateDownloading" @click="downloadUpdate">
+                {{ updateDownloading ? "下载中…" : "下载并安装" }}
+              </button>
+              <button v-if="updateInfo" class="quiet" @click="skipUpdate">稍后</button>
             </div>
           </section>
 

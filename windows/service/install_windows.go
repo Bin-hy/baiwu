@@ -58,7 +58,7 @@ func installService() error {
 	return nil
 }
 
-func uninstallService() error {
+func uninstallService(keepData bool) error {
 	manager, err := mgr.Connect()
 	if err != nil {
 		return err
@@ -74,9 +74,11 @@ func uninstallService() error {
 	if err := service.Delete(); err != nil {
 		return err
 	}
-	programData := filepath.Join(os.Getenv("ProgramData"), "BAIWU")
-	if programData != "BAIWU" {
-		_ = os.RemoveAll(programData)
+	if shouldRemoveProgramData(keepData) {
+		programData := filepath.Join(os.Getenv("ProgramData"), "BAIWU")
+		if programData != "BAIWU" {
+			_ = os.RemoveAll(programData)
+		}
 	}
 	return nil
 }

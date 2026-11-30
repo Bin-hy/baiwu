@@ -15,6 +15,9 @@ launchctl bootstrap system "$PLIST"
 launchctl enable "system/$LABEL" >/dev/null 2>&1 || true
 launchctl kickstart -k "system/$LABEL"
 
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+  -f "/Applications/百务.app" >/dev/null 2>&1 || true
+
 for _ in $(seq 1 50); do
   [[ -S "$SOCKET" ]] && break
   sleep 0.2

@@ -12,6 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainWindowBridge.shared.show()
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        AppModel.shared.checkInstalledVersion()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }

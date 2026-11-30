@@ -1,15 +1,18 @@
+import CryptoKit
 import Foundation
 
 struct ClientRuntimeConfig: Decodable {
     let productName: String?
     let updateFeed: String?
     let updateAssetName: String?
+    let updateAssets: [String: String]?
     let minimumSupportedVersion: String?
 
     enum CodingKeys: String, CodingKey {
         case productName = "product_name"
         case updateFeed = "update_feed"
         case updateAssetName = "update_asset_name"
+        case updateAssets = "update_assets"
         case minimumSupportedVersion = "minimum_supported_version"
     }
 }
@@ -17,6 +20,7 @@ struct ClientRuntimeConfig: Decodable {
 struct UpdateInfo: Equatable {
     let version: String
     let downloadURL: URL
+    let checksumURL: URL?
     let releaseURL: URL?
     let notes: String?
 }
@@ -36,7 +40,16 @@ enum UpdateService {
         return try? JSONDecoder().decode(ClientRuntimeConfig.self, from: data)
     }
 
-    static func checkLatest(feed: String, assetName: String) async -> UpdateInfo? {
+    static func macOSAssetName(runtime: ClientRuntimeConfig?) -> String {
+        let configured = runtime?.updateAssets?["macos"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !configured.isEmpty {
+            return configured
+        }
+        let legacy = runtime?.updateAssetName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return legacy.isEmpty ? AppConfig.updateAssetName : legacy
+    }
+
+    static func checkLatest(feed: String, assetName: String, checksumName: String) async -> UpdateInfo? {
         let feed = feed.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !feed.isEmpty, let url = URL(string: feed) else { return nil }
         var request = URLRequest(url: url)
@@ -56,12 +69,22 @@ enum UpdateService {
               let downloadURL = URL(string: asset.browserDownloadURL) else {
             return nil
         }
+        let checksumURL = release.assets.first(where: { $0.name == checksumName })
+            .flatMap { URL(string: $0.browserDownloadURL) }
+        guard let checksumURL else { return nil }
         return UpdateInfo(
             version: version,
             downloadURL: downloadURL,
+            checksumURL: checksumURL,
             releaseURL: URL(string: release.htmlURL),
             notes: release.body?.trimmingCharacters(in: .whitespacesAndNewlines)
         )
+    }
+
+    static func verifySHA256(data: Data, expected: String) -> Bool {
+        let digest = SHA256.hash(data: data)
+        let actual = digest.map { String(format: "%02x", $0) }.joined()
+        return actual.caseInsensitiveCompare(expected.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
     }
 
     static func isNewer(_ candidate: String, than current: String) -> Bool {

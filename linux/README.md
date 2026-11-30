@@ -63,7 +63,7 @@ linux/dist/BAIWU-Linux-x64.deb.sha256
 构建脚本会检查：
 
 - `BINERP_BASE_URL` 必须为 https；
-- `tauri.conf.json` 版本与 `BINERP_VERSION` 一致；
+- 版本由 `BINERP_VERSION` 注入；未提供时读取 `tauri.conf.json`；
 - deb Architecture 与目标架构一致；
 - UI 的最高 `GLIBC_` 符号不超过 2.35；
 - deb 内包含 Helper、EasyTier core 和 systemd unit。
@@ -91,7 +91,7 @@ baiwu（普通用户）
 
 ## 已知限制
 
-- 一期不做自动更新与 apt 仓库；升级用新 deb 覆盖安装。
+- 不在 apt 仓库分发；应用内检查更新，下载 deb 并校验 SHA-256 后交给软件中心/包管理器，dpkg 原地升级并保留 `/var/lib/baiwu`。
 - 不做 ERP 工作台、无头 CLI、服务器/SSH 登录、Fedora/RHEL/Arch、AppImage/Flatpak/Snap。
 - 不做全局默认路由接管、系统 DNS 修改或全局代理。
 - GNOME 默认不显示托盘，需要 AppIndicator 扩展；没有托盘时主窗口和单实例仍可用。

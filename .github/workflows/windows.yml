@@ -61,6 +61,7 @@ jobs:
         shell: pwsh
         env:
           BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL || 'https://baiwu.gataccay.com' }}
+          BINERP_UPDATE_FEED: ${{ vars.BINERP_UPDATE_FEED }}
         run: ./windows/build.ps1 -Arch ${{ matrix.arch }}
 
       - uses: actions/upload-artifact@v4

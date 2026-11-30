@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -29,6 +30,7 @@ type Config struct {
 	EasyTierCentralPass   string
 	ClientUpdateFeed      string
 	ClientUpdateAssetName string
+	ClientUpdateAssets    map[string]string
 	ClientMinVersion      string
 
 	AdminSessionTTLHours int
@@ -39,6 +41,10 @@ type Config struct {
 func Load() (*Config, error) {
 	appEnv := env("APP_ENV", "dev")
 	baseURL := strings.TrimRight(env("APP_BASE_URL", "http://127.0.0.1:8080"), "/")
+	updateAssets, err := loadClientUpdateAssets(os.Getenv("CLIENT_UPDATE_ASSETS"))
+	if err != nil {
+		return nil, err
+	}
 	cfg := &Config{
 		AppEnv:                appEnv,
 		AppBaseURL:            baseURL,
@@ -60,6 +66,7 @@ func Load() (*Config, error) {
 		EasyTierCentralPass:   os.Getenv("EASYTIER_CENTRAL_PASSWORD"),
 		ClientUpdateFeed:      strings.TrimSpace(os.Getenv("CLIENT_UPDATE_FEED")),
 		ClientUpdateAssetName: env("CLIENT_UPDATE_ASSET_NAME", "BinERP-macos-universal.pkg"),
+		ClientUpdateAssets:    updateAssets,
 		ClientMinVersion:      strings.TrimSpace(os.Getenv("CLIENT_MIN_VERSION")),
 		AdminSessionTTLHours:  envInt("ADMIN_SESSION_TTL_HOURS", 8),
 		UserSessionTTLHours:   envInt("USER_SESSION_TTL_HOURS", 8),
@@ -90,6 +97,37 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("create profile key dir: %w", err)
 	}
 	return cfg, nil
+}
+
+func DefaultClientUpdateAssets() map[string]string {
+	return map[string]string{
+		"macos":         "BinERP-macos-universal.pkg",
+		"windows-x64":   "BAIWU-Windows-x64.msi",
+		"windows-arm64": "BAIWU-Windows-arm64.msi",
+		"linux-x64":     "BAIWU-Linux-x64.deb",
+		"linux-arm64":   "BAIWU-Linux-arm64.deb",
+	}
+}
+
+func loadClientUpdateAssets(raw string) (map[string]string, error) {
+	assets := DefaultClientUpdateAssets()
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return assets, nil
+	}
+	var overrides map[string]string
+	if err := json.Unmarshal([]byte(raw), &overrides); err != nil {
+		return nil, fmt.Errorf("parse CLIENT_UPDATE_ASSETS: %w", err)
+	}
+	for key, value := range overrides {
+		key = strings.TrimSpace(key)
+		value = strings.TrimSpace(value)
+		if key == "" || value == "" {
+			continue
+		}
+		assets[key] = value
+	}
+	return assets, nil
 }
 
 func env(key, fallback string) string {
