@@ -129,7 +129,7 @@ jobs:
           test -s mac/build/BinERP-macos-universal.pkg.sha256
           rm -rf /tmp/baiwu-pkg
           pkgutil --expand mac/build/BinERP-macos-universal.pkg /tmp/baiwu-pkg
-          PKG_VERSION="$(sed -n 's/.*version="\([^"]*\)".*/\1/p' /tmp/baiwu-pkg/BinERP-component.pkg/PackageInfo | head -1)"
+          PKG_VERSION="$(grep -o '<pkg-info[^>]*' /tmp/baiwu-pkg/BinERP-component.pkg/PackageInfo | grep -o ' version="[^"]*"' | head -1 | cut -d'"' -f2)"
           test "$PKG_VERSION" = "${GITHUB_REF_NAME#v}"
 
       - uses: actions/upload-artifact@v4
@@ -177,7 +177,7 @@ jobs:
           $view = $db.GetType().InvokeMember("OpenView","InvokeMethod",$null,$db,@("SELECT Value FROM Property WHERE Property='ProductVersion'"))
           $view.GetType().InvokeMember("Execute","InvokeMethod",$null,$view,$null)
           $record = $view.GetType().InvokeMember("Fetch","InvokeMethod",$null,$view,$null)
-          $version = $record.GetType().InvokeMember("StringData","InvokeMethod",$null,$record,@(1))
+          $version = $record.GetType().InvokeMember("StringData","GetProperty",$null,$record,@(1))
           $expected = $env:BINERP_VERSION.TrimStart("v")
           Write-Host "MSI version=$version expected=$expected"
           if ($version -ne $expected) { throw "MSI version mismatch" }
@@ -245,7 +245,7 @@ jobs:
           $view = $db.GetType().InvokeMember("OpenView","InvokeMethod",$null,$db,@("SELECT Value FROM Property WHERE Property='ProductVersion'"))
           $view.GetType().InvokeMember("Execute","InvokeMethod",$null,$view,$null)
           $record = $view.GetType().InvokeMember("Fetch","InvokeMethod",$null,$view,$null)
-          $version = $record.GetType().InvokeMember("StringData","InvokeMethod",$null,$record,@(1))
+          $version = $record.GetType().InvokeMember("StringData","GetProperty",$null,$record,@(1))
           $expected = $env:BINERP_VERSION.TrimStart("v")
           Write-Host "MSI version=$version expected=$expected"
           if ($version -ne $expected) { throw "MSI version mismatch" }
