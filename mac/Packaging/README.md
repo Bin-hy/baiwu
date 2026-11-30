@@ -45,7 +45,7 @@ sudo installer -pkg BinERP-macos-universal.pkg -target /
 
 ## 升级
 
-直接安装新 pkg。preinstall 会停止旧 Helper，postinstall 会替换 LaunchDaemon 并启动新 Helper；已有 `/usr/local/etc/binerp/trust.json` 会保留。
+直接安装新 pkg。preinstall 会停止旧 Helper，清理 `/Applications` 下已知历史 bundle（`BinERP.app`、`BAIWU.app`），postinstall 会替换 LaunchDaemon、启动新 Helper 并刷新 LaunchServices；当前 `/Applications/百务.app` 由 pkg 原地覆盖，已有 `/usr/local/etc/binerp/trust.json` 会保留。安装失败时当前 App 不会被预先删除。
 
 ## 卸载
 
@@ -73,15 +73,16 @@ sudo rm -rf /Applications/百务.app
 
 ## 更新行为
 
-App 从当前后端的 `/api/client/config` 获取更新源；失败时使用构建期 `BinERPUpdateFeed`。发现新版本后：
+App 从当前后端的 `/api/client/config` 获取更新源；失败时使用构建期 `BinERPUpdateFeed`。后端按平台下发 `update_assets`，macOS 选择 `macos` 资产。发现新版本后：
 
 1. 主窗口/设置/菜单栏提示
 2. 用户点击下载
-3. pkg 下载到 `~/Downloads`
+3. pkg 与 `.sha256` 下载到 `~/Downloads`，校验通过后才继续
 4. 打开 macOS Installer
 5. 用户确认安装
+6. App 检测到安装目录版本高于运行版本，提示“已更新，重启应用”
 
-不会静默安装或绕过管理员授权。
+不会静默安装或绕过管理员授权。开发目录构建的 App 不参与安装版版本比较。
 
 ## 自建后端
 

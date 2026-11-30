@@ -7,6 +7,7 @@ mod oidc;
 mod settings;
 mod tray;
 mod unix;
+mod update;
 
 use tauri::{Manager, WindowEvent};
 
@@ -28,6 +29,7 @@ pub fn run() {
                 eprintln!("tray unavailable; continuing without AppIndicator");
             }
             app.manage(TrayStatus(tray_ok));
+            app.manage(update::UpdateRuntime::default());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -49,7 +51,14 @@ pub fn run() {
             commands::trust_backend,
             commands::open_logs,
             commands::storage_mode,
-            commands::tray_available
+            commands::tray_available,
+            update::app_version,
+            update::check_update,
+            update::skip_update,
+            update::download_update,
+            update::install_update,
+            update::installed_update_version,
+            update::restart_app
         ])
         .run(tauri::generate_context!())
         .expect("error while running BAIWU Linux client");

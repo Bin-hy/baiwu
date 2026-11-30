@@ -26,6 +26,15 @@ struct HomeView: View {
 
                 connectionCard
 
+                if let installed = model.installedUpdateVersion {
+                    InfoBanner(
+                        style: .success,
+                        text: "已更新到 v\(installed)（当前运行 \(AppConfig.version)）",
+                        actionTitle: "重启应用",
+                        action: { model.relaunch() }
+                    )
+                }
+
                 if let update = model.updateInfo {
                     HStack(alignment: .top, spacing: 8) {
                         InfoBanner(

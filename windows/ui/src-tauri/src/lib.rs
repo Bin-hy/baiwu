@@ -7,6 +7,7 @@ mod oidc;
 mod pipe;
 mod settings;
 mod tray;
+mod update;
 
 use tauri::{Manager, WindowEvent};
 
@@ -20,6 +21,7 @@ pub fn run() {
             }
         }))
         .setup(|app| {
+            app.manage(update::UpdateRuntime::default());
             tray::install(app.handle())?;
             Ok(())
         })
@@ -40,7 +42,13 @@ pub fn run() {
             commands::status,
             commands::save_backend,
             commands::trust_backend,
-            commands::open_logs
+            commands::open_logs,
+            update::app_version,
+            update::check_update,
+            update::skip_update,
+            update::download_update,
+            update::install_update,
+            update::installed_update_version
         ])
         .run(tauri::generate_context!())
         .expect("error while running BAIWU Windows client");

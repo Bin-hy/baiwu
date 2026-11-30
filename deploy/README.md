@@ -13,8 +13,8 @@ EasyTier 2.7 控制面、gateway、proxy 与 BFF 关联的完整教程见官网
 每次推送 `v*` tag 时，`.github/workflows/release.yml` 会构建并推送：
 
 ```text
-ghcr.io/bin-hy/baiwu:v0.4.1
-ghcr.io/bin-hy/baiwu:0.4.1
+ghcr.io/bin-hy/baiwu:v0.6.0
+ghcr.io/bin-hy/baiwu:0.6.0
 ghcr.io/bin-hy/baiwu:latest
 ```
 
@@ -94,7 +94,7 @@ docker compose up -d
 固定版本时在 `.env` 或 shell 设置：
 
 ```bash
-BINERP_IMAGE=ghcr.io/bin-hy/baiwu:v0.4.1 docker compose up -d
+BINERP_IMAGE=ghcr.io/bin-hy/baiwu:v0.6.0 docker compose up -d
 ```
 
 ## 4. GitHub Actions 配置

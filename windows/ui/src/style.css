@@ -57,6 +57,8 @@ button:disabled { opacity: .55; cursor: default; transform: none; }
 .notice.error { color: #912018; background: #fef3f2; border: 1px solid #fecdca; }
 .login .notice.error { color: #fecaca; background: rgba(180,35,24,.18); border-color: rgba(180,35,24,.4); }
 .notice.warning { color: #7a4a08; background: #fffaeb; border: 1px solid #fedf89; }
+.notice.info { color: #0b4f4a; background: #f0fdfa; border: 1px solid #99f6e4; }
+.notice.info .link-button { margin-left: 10px; }
 .link-button { padding: 0; color: var(--teal); background: transparent; font-weight: 600; text-decoration: underline; }
 
 .sidebar { width: 220px; flex: none; display: flex; flex-direction: column; padding: 20px 14px 16px; color: #d7deea; background: var(--ink); }

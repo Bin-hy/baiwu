@@ -278,7 +278,7 @@ OIDC 客户端需要登记两个回调：
 
 身份提供方若只接受 HTTPS 回调，管理员绑定必须走正式 HTTPS 域名。Mac 客户端使用 loopback HTTP，这是 OIDC 原生应用规范允许的形式。
 
-客户端更新源由 `/api/client/config` 下发：`CLIENT_UPDATE_FEED` 留空时使用 App 构建期 `BINERP_UPDATE_FEED`；`CLIENT_UPDATE_ASSET_NAME` 指定 Release 中的 pkg 名；`CLIENT_MIN_VERSION` 可选，作为最低支持版本元数据下发（当前不强制阻断）。
+客户端更新源与平台资产由 `/api/client/config` 下发：`CLIENT_UPDATE_FEED` 留空时使用客户端构建期 `BINERP_UPDATE_FEED`；`CLIENT_UPDATE_ASSETS` 可用 JSON 覆盖默认的 macOS/Windows/Linux 资产映射；`CLIENT_UPDATE_ASSET_NAME` 仅保留给旧版 macOS 客户端；`CLIENT_MIN_VERSION` 可选，作为最低支持版本元数据下发（当前不强制阻断）。
 
 ### 初始化密钥与管理员
 
@@ -415,7 +415,9 @@ sudo ./mac/uninstall-helper.sh
 
 ### 更新
 
-App 启动后及每 24 小时从当前后端的 `/api/client/config` 获取更新源；发现新版本时在主窗口、设置和菜单栏提示。点击“下载更新”会把 pkg 下载到 `~/Downloads` 并打开 macOS Installer，由用户确认安装，不静默提权。选择“稍后”后同一版本本轮不再提示。
+三端客户端启动后及每 24 小时从当前后端的 `/api/client/config` 获取更新源，并按平台/架构选择资产；发现新版本时在主窗口、设置和菜单栏/托盘提示。点击“下载更新”会下载安装包和对应 `.sha256`，校验通过后交给系统安装器：macOS 打开 Installer，Windows 启动 MSI 并保留 UAC，Linux 交给软件中心或包管理器。不会静默安装或自行提权。
+
+macOS 和 Linux 安装完成后会检测到磁盘上的新版本并提示重启；Windows 在启动 MSI 前退出应用，重新打开即为新版本。升级保留后端地址、会话、设备身份、profile 信任和日志；Windows 只有显式完整卸载才清理配置与信任。选择“稍后”后同一版本本轮不再提示。
 
 ### 客户端行为
 
@@ -451,7 +453,7 @@ Cloudflare Pages 的 Root directory 填 `site`，Build command 填 `npm ci && np
 每次 `v*` 发布都会推送后端镜像：
 
 ```text
-ghcr.io/bin-hy/baiwu:v0.5.0
+ghcr.io/bin-hy/baiwu:v0.6.0
 ghcr.io/bin-hy/baiwu:latest
 ```
 
@@ -513,8 +515,8 @@ SSH 身份放在服务用户 home：
 发布前编写 `.github/release-notes/v<version>.md`，然后推送 tag：
 
 ```bash
-git tag v0.5.0
-git push origin v0.5.0
+git tag v0.6.0
+git push origin v0.6.0
 ```
 
 workflow 会同时构建后端多架构镜像、macOS pkg、Windows MSI 和 Linux deb，全部成功后创建 GitHub Release；Release notes 从版本文件读取。
@@ -577,5 +579,5 @@ docker build -t binerp-backend:test .
 - 不做 Network Extension；Helper 需要 root LaunchDaemon 和一次安装授权。
 - 不做 Developer ID/公证；正式外部分发前需要签名与公证。ad-hoc 重新构建后，macOS 可能要求重新授权 Keychain 设备密钥。
 - 不做 HA、多实例、Postgres、Redis。
-- Windows 核心客户端已随 v0.5.0 发布 MSI；真实 Windows 登录与跨平台隧道仍需真机验收。
-- Linux 一期只支持 Ubuntu 22.04/24.04 的 deb；已完成容器/CI 构建与安装 smoke，真实桌面登录与隧道仍需企业内验收。不做自动更新、apt 仓库、无头 CLI 或 Fedora/RHEL 包。GNOME 托盘依赖 AppIndicator 扩展，缺失时以主窗口为准。
+- Windows 核心客户端已随 v0.6.0 发布 MSI；真实 Windows 登录与跨平台隧道仍需真机验收。
+- Linux 一期只支持 Ubuntu 22.04/24.04 的 deb；已完成容器/CI 构建与安装 smoke，真实桌面登录与隧道仍需企业内验收。不在 apt 仓库分发；应用内可检查并下载 deb，交给系统软件中心安装。不做无头 CLI 或 Fedora/RHEL 包。GNOME 托盘依赖 AppIndicator 扩展，缺失时以主窗口为准。

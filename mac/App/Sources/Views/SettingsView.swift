@@ -137,6 +137,18 @@ struct SettingsView: View {
                                 .font(.caption)
                                 .foregroundStyle(.red)
                         }
+                        if let installed = model.installedUpdateVersion {
+                            DetailRow(label: "已安装", value: "v\(installed)")
+                            HStack {
+                                Text("安装已完成，重启后生效")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Button("重启应用") {
+                                    model.relaunch()
+                                }
+                                .buttonStyle(.borderedProminent)
+                            }
+                        }
                         Button("检查更新") {
                             Task { await model.checkForUpdates(force: true) }
                         }

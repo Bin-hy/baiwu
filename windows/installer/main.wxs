@@ -45,11 +45,28 @@
 
         <InstallExecuteSequence>
             <RemoveShortcuts>Installed AND NOT UPGRADINGPRODUCTCODE</RemoveShortcuts>
+            <Custom Action="BackupBaiwuData" Before="RemoveExistingProducts">WIX_UPGRADE_DETECTED</Custom>
             <Custom Action="StopBaiwuService" Before="InstallFiles">NOT Installed OR REINSTALL</Custom>
+            <Custom Action="RestoreBaiwuData" Before="InstallBaiwuService">WIX_UPGRADE_DETECTED</Custom>
             <Custom Action="InstallBaiwuService" After="InstallFiles">NOT Installed OR REINSTALL</Custom>
-            <Custom Action="RemoveBaiwuService" Before="RemoveFiles">REMOVE~="ALL"</Custom>
+            <Custom Action="RemoveBaiwuServiceKeepData" Before="RemoveFiles">REMOVE~="ALL" AND UPGRADINGPRODUCTCODE</Custom>
+            <Custom Action="RemoveBaiwuService" Before="RemoveFiles">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
         </InstallExecuteSequence>
 
+        <CustomAction
+            Id="BackupBaiwuData"
+            Directory="SystemFolder"
+            ExeCommand='cmd.exe /c if exist &quot;%ProgramData%\BAIWU&quot; (sc.exe stop BAIWUService &gt;nul 2&gt;&amp;1 &amp; timeout /t 2 /nobreak &gt;nul &amp; robocopy &quot;%ProgramData%\BAIWU&quot; &quot;%ProgramData%\BAIWU.upgrade&quot; /E /COPYALL /R:1 /W:1 &gt;nul 2&gt;&amp;1) &amp; exit /b 0'
+            Execute="deferred"
+            Impersonate="no"
+            Return="ignore" />
+        <CustomAction
+            Id="RestoreBaiwuData"
+            Directory="SystemFolder"
+            ExeCommand='cmd.exe /c if exist &quot;%ProgramData%\BAIWU.upgrade&quot; (robocopy &quot;%ProgramData%\BAIWU.upgrade&quot; &quot;%ProgramData%\BAIWU&quot; /E /COPYALL /R:1 /W:1 &gt;nul 2&gt;&amp;1 &amp; rmdir /s /q &quot;%ProgramData%\BAIWU.upgrade&quot;) &amp; exit /b 0'
+            Execute="deferred"
+            Impersonate="no"
+            Return="ignore" />
         <CustomAction
             Id="StopBaiwuService"
             Directory="SystemFolder"
@@ -67,7 +84,14 @@
         <CustomAction
             Id="RemoveBaiwuService"
             Directory="SystemFolder"
-            ExeCommand='&quot;[INSTALLDIR]service\baiwu-service.exe&quot; --uninstall'
+            ExeCommand='&quot;[INSTALLDIR]service\baiwu-service.exe&quot; --uninstall --purge-data'
+            Execute="deferred"
+            Impersonate="no"
+            Return="ignore" />
+        <CustomAction
+            Id="RemoveBaiwuServiceKeepData"
+            Directory="SystemFolder"
+            ExeCommand='&quot;[INSTALLDIR]service\baiwu-service.exe&quot; --uninstall --keep-data'
             Execute="deferred"
             Impersonate="no"
             Return="ignore" />

@@ -1,6 +1,7 @@
 param(
     [ValidateSet("x64", "arm64")]
-    [string]$Arch = "x64"
+    [string]$Arch = "x64",
+    [string]$Version = $env:BINERP_VERSION
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,10 +13,17 @@ $EtArch = if ($Arch -eq "x64") { "x86_64" } else { "arm64" }
 $EtVersion = "v2.7.1"
 $ServiceDir = Join-Path $WindowDir "service"
 $UiDir = Join-Path $WindowDir "ui"
+$TauriConfig = Join-Path $UiDir "src-tauri\tauri.conf.json"
 $ResourceDir = Join-Path $UiDir "src-tauri\resources\service"
 $DistDir = Join-Path $WindowDir "dist"
 
-Write-Host "Building BAIWU Windows $Arch"
+if (-not $Version) {
+    $Version = (Get-Content $TauriConfig -Raw | ConvertFrom-Json).version
+}
+$Version = $Version.TrimStart("v")
+$ConfigOverride = @{ version = $Version } | ConvertTo-Json -Compress
+
+Write-Host "Building BAIWU Windows $Arch $Version"
 New-Item -ItemType Directory -Force -Path $ResourceDir, $DistDir | Out-Null
 Get-ChildItem $ResourceDir -Force | Where-Object { $_.Name -ne ".gitkeep" } | Remove-Item -Recurse -Force
 
@@ -50,7 +58,7 @@ npm ci
 if (-not $env:BINERP_BASE_URL) {
     $env:BINERP_BASE_URL = "https://baiwu.gataccay.com"
 }
-npm run tauri build -- --target $RustTarget
+npm run tauri build -- --target $RustTarget --config $ConfigOverride
 Pop-Location
 
 $Msi = Get-ChildItem (Join-Path $UiDir "src-tauri\target\$RustTarget\release\bundle\msi\*.msi") | Select-Object -First 1

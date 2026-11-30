@@ -46,6 +46,7 @@ for arch in arm64 x86_64; do
     -framework Combine \
     -framework Network \
     -framework Security \
+    -framework CryptoKit \
     -framework AuthenticationServices
 done
 lipo -create -output "$APP/Contents/MacOS/BinERP" "$BUILD/arm64/BinERP" "$BUILD/x86_64/BinERP"

@@ -127,6 +127,10 @@ jobs:
           pkgutil --payload-files mac/build/BinERP-macos-universal.pkg
           test -s mac/build/BinERP-macos-universal.pkg
           test -s mac/build/BinERP-macos-universal.pkg.sha256
+          rm -rf /tmp/baiwu-pkg
+          pkgutil --expand mac/build/BinERP-macos-universal.pkg /tmp/baiwu-pkg
+          PKG_VERSION="$(sed -n 's/.*version="\([^"]*\)".*/\1/p' /tmp/baiwu-pkg/BinERP-component.pkg/PackageInfo | head -1)"
+          test "$PKG_VERSION" = "${GITHUB_REF_NAME#v}"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -159,7 +163,24 @@ jobs:
         shell: pwsh
         env:
           BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
+          BINERP_VERSION: ${{ github.ref_name }}
+          BINERP_UPDATE_FEED: ${{ vars.BINERP_UPDATE_FEED }}
         run: ./windows/build.ps1 -Arch x64
+      - name: Verify MSI version
+        shell: pwsh
+        env:
+          BINERP_VERSION: ${{ github.ref_name }}
+        run: |
+          $msi = Get-ChildItem windows/dist/*.msi | Select-Object -First 1
+          $installer = New-Object -ComObject WindowsInstaller.Installer
+          $db = $installer.GetType().InvokeMember("OpenDatabase","InvokeMethod",$null,$installer,@($msi.FullName,0))
+          $view = $db.GetType().InvokeMember("OpenView","InvokeMethod",$null,$db,@("SELECT Value FROM Property WHERE Property='ProductVersion'"))
+          $view.GetType().InvokeMember("Execute","InvokeMethod",$null,$view,$null)
+          $record = $view.GetType().InvokeMember("Fetch","InvokeMethod",$null,$view,$null)
+          $version = $record.GetType().InvokeMember("StringData","InvokeMethod",$null,$record,@(1))
+          $expected = $env:BINERP_VERSION.TrimStart("v")
+          Write-Host "MSI version=$version expected=$expected"
+          if ($version -ne $expected) { throw "MSI version mismatch" }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64
@@ -174,10 +195,18 @@ jobs:
           if ($install.ExitCode -notin @(0, 3010, 1641)) { throw "MSI install failed: $($install.ExitCode)" }
           $service = Get-Service -Name BAIWUService -ErrorAction Stop
           if ($service.Status -ne 'Running') { throw "BAIWUService is not running" }
+          $marker = Join-Path $env:ProgramData "BAIWU\upgrade-marker"
+          New-Item -ItemType Directory -Force -Path (Split-Path $marker) | Out-Null
+          Set-Content -Path $marker -Value "keep"
+          $upgrade = Start-Process msiexec.exe -ArgumentList @('/i', $msi.FullName, '/qn', '/norestart') -Wait -PassThru
+          Write-Host "upgrade exit=$($upgrade.ExitCode)"
+          if ($upgrade.ExitCode -notin @(0, 3010, 1641)) { throw "MSI upgrade failed: $($upgrade.ExitCode)" }
+          if (-not (Test-Path $marker)) { throw "Windows upgrade removed ProgramData state" }
           $uninstall = Start-Process msiexec.exe -ArgumentList @('/x', $msi.FullName, '/qn', '/norestart') -Wait -PassThru
           Write-Host "uninstaller exit=$($uninstall.ExitCode)"
           if ($uninstall.ExitCode -notin @(0, 3010, 1641)) { throw "MSI uninstall failed: $($uninstall.ExitCode)" }
           if (Get-Service -Name BAIWUService -ErrorAction SilentlyContinue) { throw "BAIWUService survived uninstall" }
+          if (Test-Path (Join-Path $env:ProgramData "BAIWU")) { throw "full uninstall kept ProgramData" }
 
   windows-arm64:
     runs-on: windows-11-arm
@@ -202,7 +231,24 @@ jobs:
         shell: pwsh
         env:
           BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
+          BINERP_VERSION: ${{ github.ref_name }}
+          BINERP_UPDATE_FEED: ${{ vars.BINERP_UPDATE_FEED }}
         run: ./windows/build.ps1 -Arch arm64
+      - name: Verify MSI version
+        shell: pwsh
+        env:
+          BINERP_VERSION: ${{ github.ref_name }}
+        run: |
+          $msi = Get-ChildItem windows/dist/*.msi | Select-Object -First 1
+          $installer = New-Object -ComObject WindowsInstaller.Installer
+          $db = $installer.GetType().InvokeMember("OpenDatabase","InvokeMethod",$null,$installer,@($msi.FullName,0))
+          $view = $db.GetType().InvokeMember("OpenView","InvokeMethod",$null,$db,@("SELECT Value FROM Property WHERE Property='ProductVersion'"))
+          $view.GetType().InvokeMember("Execute","InvokeMethod",$null,$view,$null)
+          $record = $view.GetType().InvokeMember("Fetch","InvokeMethod",$null,$view,$null)
+          $version = $record.GetType().InvokeMember("StringData","InvokeMethod",$null,$record,@(1))
+          $expected = $env:BINERP_VERSION.TrimStart("v")
+          Write-Host "MSI version=$version expected=$expected"
+          if ($version -ne $expected) { throw "MSI version mismatch" }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-arm64
@@ -244,8 +290,11 @@ jobs:
       - name: Build Linux x64 deb
         env:
           BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
+          BINERP_UPDATE_FEED: ${{ vars.BINERP_UPDATE_FEED }}
         run: |
           BINERP_VERSION="${GITHUB_REF_NAME#v}" ./linux/build.sh --arch x64
+      - name: Verify deb version
+        run: test "$(dpkg-deb -f linux/dist/BAIWU-Linux-x64.deb Version)" = "${GITHUB_REF_NAME#v}"
       - uses: actions/upload-artifact@v4
         with:
           name: linux-x64
@@ -287,8 +336,11 @@ jobs:
       - name: Build Linux arm64 deb
         env:
           BINERP_BASE_URL: ${{ vars.BINERP_BASE_URL }}
+          BINERP_UPDATE_FEED: ${{ vars.BINERP_UPDATE_FEED }}
         run: |
           BINERP_VERSION="${GITHUB_REF_NAME#v}" ./linux/build.sh --arch arm64
+      - name: Verify deb version
+        run: test "$(dpkg-deb -f linux/dist/BAIWU-Linux-arm64.deb Version)" = "${GITHUB_REF_NAME#v}"
       - uses: actions/upload-artifact@v4
         with:
           name: linux-arm64

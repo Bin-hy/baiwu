@@ -65,7 +65,7 @@ func main() {
 			}
 			return
 		case "--uninstall":
-			if err := uninstallService(); err != nil {
+			if err := uninstallService(uninstallKeepsData(os.Args[1:])); err != nil {
 				log.Fatal(err)
 			}
 			return
