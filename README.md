@@ -453,7 +453,7 @@ Cloudflare Pages 的 Root directory 填 `site`，Build command 填 `npm ci && np
 每次 `v*` 发布都会推送后端镜像：
 
 ```text
-ghcr.io/bin-hy/baiwu:v0.5.0
+ghcr.io/bin-hy/baiwu:v0.6.0
 ghcr.io/bin-hy/baiwu:latest
 ```
 
@@ -515,8 +515,8 @@ SSH 身份放在服务用户 home：
 发布前编写 `.github/release-notes/v<version>.md`，然后推送 tag：
 
 ```bash
-git tag v0.5.0
-git push origin v0.5.0
+git tag v0.6.0
+git push origin v0.6.0
 ```
 
 workflow 会同时构建后端多架构镜像、macOS pkg、Windows MSI 和 Linux deb，全部成功后创建 GitHub Release；Release notes 从版本文件读取。
@@ -579,5 +579,5 @@ docker build -t binerp-backend:test .
 - 不做 Network Extension；Helper 需要 root LaunchDaemon 和一次安装授权。
 - 不做 Developer ID/公证；正式外部分发前需要签名与公证。ad-hoc 重新构建后，macOS 可能要求重新授权 Keychain 设备密钥。
 - 不做 HA、多实例、Postgres、Redis。
-- Windows 核心客户端已随 v0.5.0 发布 MSI；真实 Windows 登录与跨平台隧道仍需真机验收。
+- Windows 核心客户端已随 v0.6.0 发布 MSI；真实 Windows 登录与跨平台隧道仍需真机验收。
 - Linux 一期只支持 Ubuntu 22.04/24.04 的 deb；已完成容器/CI 构建与安装 smoke，真实桌面登录与隧道仍需企业内验收。不在 apt 仓库分发；应用内可检查并下载 deb，交给系统软件中心安装。不做无头 CLI 或 Fedora/RHEL 包。GNOME 托盘依赖 AppIndicator 扩展，缺失时以主窗口为准。

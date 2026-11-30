@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-30
+
 ### Added
 
 - Windows 与 Linux 客户端新增应用内更新检查、下载和安装引导，与 macOS 共用后端平台资产配置。
@@ -59,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - 修复 Windows 客户端登录成功后误报“登录已过期”的问题，session 与设备密钥写入 Windows Credential Manager。
 
-[Unreleased]: https://github.com/Bin-hy/baiwu/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Bin-hy/baiwu/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Bin-hy/baiwu/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Bin-hy/baiwu/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/Bin-hy/baiwu/compare/v0.4.0...v0.4.1
